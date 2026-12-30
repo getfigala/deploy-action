@@ -10,6 +10,7 @@ permissions:
 jobs:
   unit:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -22,7 +23,11 @@ jobs:
 
   # The real action against the real API, with a token that does not exist: it has to fail with the right reason.
   refused:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./
@@ -33,6 +38,7 @@ jobs:
           project: my-app
           directory: test
       - run: test "$OUTCOME" = failure && test "$STATUS" = auth.invalid_token
+        shell: bash
         env:
           OUTCOME: ${{ steps.figala.outcome }}
           STATUS: ${{ steps.figala.outputs.status }}

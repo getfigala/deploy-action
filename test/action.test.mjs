@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, test } from "node:test";
 
 const dirs = [];
@@ -33,7 +33,7 @@ test("a live deployment: outputs, summary, exit code 0", () => {
   assert.equal(r.code, 0);
   assert.deepEqual(r.out, { "deployment-id": "D1", url: "https://my-app.figala.app", status: "live" });
   assert.match(r.summary, /Deployed to Figala/);
-  assert.deepEqual(r.call.args, ["deploy", "/work", "--project=my-app", "--timeout=900", "--json"]);
+  assert.deepEqual(r.call.args, ["deploy", resolve("/work"), "--project=my-app", "--timeout=900", "--json"]);
 });
 
 test("the token goes to the CLI as FIGALA_TOKEN only, and is masked", () => {
@@ -46,7 +46,7 @@ test("the token goes to the CLI as FIGALA_TOKEN only, and is masked", () => {
 
 test("service, environment and folder", () => {
   const r = run({ service: "api", environment: "staging", directory: "apps/api", timeout: "60" });
-  assert.deepEqual(r.call.args, ["deploy", "/work/apps/api", "--project=my-app", "--timeout=60", "--env=staging", "--service=api", "--json"]);
+  assert.deepEqual(r.call.args, ["deploy", resolve("/work/apps/api"), "--project=my-app", "--timeout=60", "--env=staging", "--service=api", "--json"]);
 });
 
 test("without a token nothing starts", () => {
