@@ -1,0 +1,38 @@
+name: Deploy to Figala
+description: Upload a folder to Figala, build it, wait until the new version is live, and get its address.
+author: Figala
+branding:
+  icon: upload-cloud
+  color: gray-dark
+inputs:
+  token:
+    description: A Figala API token (fgl_...) with the Deploy permission, from a repository secret.
+    required: true
+  project:
+    description: The short name or id of a project that already exists on Figala.
+    required: true
+  directory:
+    description: The folder to deploy, relative to the workspace.
+    required: false
+    default: "."
+  service:
+    description: The service's name. Without it, the project's primary service.
+    required: false
+  environment:
+    description: The environment to deploy to.
+    required: false
+    default: production
+  timeout:
+    description: Seconds to wait until the new version is live.
+    required: false
+    default: "900"
+outputs:
+  url:
+    description: The address of the deployed service. Empty for a service without a web address.
+  deployment-id:
+    description: The id of the deployment.
+  status:
+    description: live when the new version runs; otherwise the reason code, for example build.failed.
+runs:
+  using: node24
+  main: index.mjs
