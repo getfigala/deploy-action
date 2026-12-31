@@ -734,11 +734,11 @@ var require_ignore = __commonJS({
         const rules = this._rules;
         const { length } = rules;
         const shortcut = this._basenameCount * 2 >= length;
-        const basename6 = shortcut ? basenameOf(path) : path;
+        const basename7 = shortcut ? basenameOf(path) : path;
         for (let index = length - 1; index >= 0; index--) {
           const rule = rules[index];
           if (rule[mode].test(
-            shortcut && rule._basenameOnly ? basename6 : path
+            shortcut && rule._basenameOnly ? basename7 : path
           )) {
             const { negative } = rule;
             const ret = {
@@ -8227,6 +8227,86 @@ import { parseArgs } from "node:util";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+
+// src/output.ts
+var EXIT = { ok: 0, error: 1, usage: 2, login: 3 };
+var CliError = class extends Error {
+  exit;
+  /** Structured details for --json output (for example the API error with code, next_step, links). */
+  data;
+  constructor(message, exit = EXIT.error, data) {
+    super(message);
+    this.exit = exit;
+    this.data = data;
+  }
+};
+var UsageError = class extends CliError {
+  constructor(message) {
+    super(message, EXIT.usage);
+  }
+};
+var AGENT_VARS = ["AI_AGENT", "CLAUDECODE", "CLAUDE_CODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_SANDBOX", "CODEX_THREAD_ID", "OPENCODE", "COPILOT_AGENT", "GOOSE_TERMINAL"];
+function agentName(env = process.env) {
+  if (env.AI_AGENT) return env.AI_AGENT.slice(0, 60);
+  if (env.CLAUDECODE || env.CLAUDE_CODE) return "claude-code";
+  if (env.CURSOR_AGENT) return "cursor";
+  if (env.GEMINI_CLI) return "gemini-cli";
+  if (env.CODEX_SANDBOX || env.CODEX_THREAD_ID) return "codex";
+  if (env.OPENCODE) return "opencode";
+  if (env.GOOSE_TERMINAL) return "goose";
+  if (Object.keys(env).some((k2) => k2.startsWith("COPILOT_"))) return "copilot";
+  return null;
+}
+var isAgent = (env = process.env) => AGENT_VARS.some((v2) => env[v2]) || agentName(env) !== null;
+function interactive(env = process.env, tty = { in: !!process.stdin.isTTY, out: !!process.stdout.isTTY }) {
+  return tty.in && tty.out && !isAgent(env) && !env.CI && env.FIGALA_NO_INPUT !== "1";
+}
+function makeOut(o) {
+  const so2 = o.stdout ?? ((s3) => {
+    process.stdout.write(s3);
+  });
+  const se2 = o.stderr ?? ((s3) => {
+    process.stderr.write(s3);
+  });
+  return {
+    json: o.json,
+    result(data, text3) {
+      if (o.json) so2(`${JSON.stringify(data)}
+`);
+      else so2(`${text3 ?? JSON.stringify(data, null, 2)}
+`);
+    },
+    text(text3) {
+      so2(`${text3}
+`);
+    },
+    info(message) {
+      se2(`${message}
+`);
+    },
+    warn(message) {
+      se2(`warning: ${message}
+`);
+    }
+  };
+}
+function reportError(out, err) {
+  if (out.json) out.result({ error: { message: err.message, exit_code: err.exit, ...err.data ?? {} } });
+  out.info(`error: ${err.message}`);
+  if (out.json) return;
+  for (const [k2, v2] of Object.entries(err.data ?? {})) if (k2.endsWith("_url") && typeof v2 === "string") out.info(`${k2.replace(/_url$/, "").replace(/_/g, " ")}: ${v2}`);
+  const next = err.data?.next_step;
+  if (typeof next === "string") out.info(`next: ${next}`);
+}
+function table(rows, cols) {
+  if (!rows.length) return "";
+  const cell = (v2) => v2 === null || v2 === void 0 || v2 === "" ? "-" : typeof v2 === "object" ? JSON.stringify(v2) : String(v2);
+  const w2 = cols.map((c) => Math.max(c.length, ...rows.map((r) => cell(r[c]).length)));
+  const line = (vals) => vals.map((v2, i) => i === vals.length - 1 ? v2 : v2.padEnd(w2[i])).join("  ");
+  return [line(cols.map((c) => c.toUpperCase())), ...rows.map((r) => line(cols.map((c) => cell(r[c]))))].join("\n");
+}
+
+// src/config.ts
 var DEFAULT_API = "https://api.figala.dev";
 function configDir(env = process.env) {
   if (env.FIGALA_CONFIG_DIR) return env.FIGALA_CONFIG_DIR;
@@ -8244,6 +8324,19 @@ function writePrivateJson(path, data) {
   writeFileSync(path, `${JSON.stringify(data, null, 2)}
 `, { mode: 384 });
   chmodSync(path, 384);
+}
+function checkConfigWritable(env = process.env) {
+  const dir = configDir(env), probe = join(dir, `.write-${process.pid}`);
+  try {
+    writePrivateJson(probe, null);
+    rmSync(probe, { force: true });
+  } catch (e) {
+    throw new CliError(`the sign-in cannot be saved: ${dir} is not writable (${e.code ?? e.message})`, EXIT.error, {
+      code: "config.not_writable",
+      path: dir,
+      next_step: "Allow writing to this folder, or set FIGALA_CONFIG_DIR to a private folder outside the project, the same for every figala command (for `figala mcp`: in the server's env). With an API token in FIGALA_TOKEN nothing is stored."
+    });
+  }
 }
 var readConfig = (env = process.env) => readJson(join(configDir(env), "config.json")) ?? {};
 var writeConfig = (c, env = process.env) => writePrivateJson(join(configDir(env), "config.json"), c);
@@ -8342,84 +8435,16 @@ function removeSandbox(root) {
   rmSync(join(figalaDir(root), "sandbox.json"), { force: true });
 }
 
-// src/output.ts
-var EXIT = { ok: 0, error: 1, usage: 2, login: 3 };
-var CliError = class extends Error {
-  exit;
-  /** Structured details for --json output (for example the API error with code, next_step, links). */
-  data;
-  constructor(message, exit = EXIT.error, data) {
-    super(message);
-    this.exit = exit;
-    this.data = data;
-  }
-};
-var UsageError = class extends CliError {
-  constructor(message) {
-    super(message, EXIT.usage);
-  }
-};
-var AGENT_VARS = ["AI_AGENT", "CLAUDECODE", "CLAUDE_CODE", "CURSOR_AGENT", "GEMINI_CLI", "CODEX_SANDBOX", "CODEX_THREAD_ID", "OPENCODE", "COPILOT_AGENT"];
-function agentName(env = process.env) {
-  if (env.AI_AGENT) return env.AI_AGENT.slice(0, 60);
-  if (env.CLAUDECODE || env.CLAUDE_CODE) return "claude-code";
-  if (env.CURSOR_AGENT) return "cursor";
-  if (env.GEMINI_CLI) return "gemini-cli";
-  if (env.CODEX_SANDBOX || env.CODEX_THREAD_ID) return "codex";
-  if (env.OPENCODE) return "opencode";
-  if (Object.keys(env).some((k2) => k2.startsWith("COPILOT_"))) return "copilot";
-  return null;
-}
-var isAgent = (env = process.env) => AGENT_VARS.some((v2) => env[v2]) || agentName(env) !== null;
-function interactive(env = process.env, tty = { in: !!process.stdin.isTTY, out: !!process.stdout.isTTY }) {
-  return tty.in && tty.out && !isAgent(env) && !env.CI && env.FIGALA_NO_INPUT !== "1";
-}
-function makeOut(o) {
-  const so2 = o.stdout ?? ((s3) => {
-    process.stdout.write(s3);
-  });
-  const se2 = o.stderr ?? ((s3) => {
-    process.stderr.write(s3);
-  });
-  return {
-    json: o.json,
-    result(data, text3) {
-      if (o.json) so2(`${JSON.stringify(data)}
-`);
-      else so2(`${text3 ?? JSON.stringify(data, null, 2)}
-`);
-    },
-    text(text3) {
-      so2(`${text3}
-`);
-    },
-    info(message) {
-      se2(`${message}
-`);
-    },
-    warn(message) {
-      se2(`warning: ${message}
-`);
-    }
-  };
-}
-function reportError(out, err) {
-  if (out.json) out.result({ error: { message: err.message, exit_code: err.exit, ...err.data ?? {} } });
-  out.info(`error: ${err.message}`);
-  if (out.json) return;
-  for (const [k2, v2] of Object.entries(err.data ?? {})) if (k2.endsWith("_url") && typeof v2 === "string") out.info(`${k2.replace(/_url$/, "").replace(/_/g, " ")}: ${v2}`);
-  const next = err.data?.next_step;
-  if (typeof next === "string") out.info(`next: ${next}`);
-}
-function table(rows, cols) {
-  if (!rows.length) return "";
-  const cell = (v2) => v2 === null || v2 === void 0 || v2 === "" ? "-" : typeof v2 === "object" ? JSON.stringify(v2) : String(v2);
-  const w2 = cols.map((c) => Math.max(c.length, ...rows.map((r) => cell(r[c]).length)));
-  const line = (vals) => vals.map((v2, i) => i === vals.length - 1 ? v2 : v2.padEnd(w2[i])).join("  ");
-  return [line(cols.map((c) => c.toUpperCase())), ...rows.map((r) => line(cols.map((c) => cell(r[c]))))].join("\n");
-}
-
 // src/api.ts
+function unreachable(host, e, env = process.env) {
+  const cause = e?.cause?.code;
+  const proxy = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].find((k2) => env[k2]);
+  return new CliError(`cannot reach ${host}: ${e?.message ?? e}${cause ? ` (${cause})` : ""}`, EXIT.error, {
+    code: "network.unreachable",
+    retryable: true,
+    next_step: proxy && env.NODE_USE_ENV_PROXY !== "1" && !process.versions.bun ? `${proxy} is set, and Node.js uses it only with NODE_USE_ENV_PROXY=1 (Node.js 22.21, 24 or newer): set that variable too (for \`figala mcp\`: in the server's env), then retry.` : "Check the network. In a sandbox or behind a firewall allow outgoing HTTPS to api.figala.dev and figala.dev (an agent asks the user for network access), then retry."
+  });
+}
 var Api = class {
   base;
   auth;
@@ -8449,7 +8474,7 @@ var Api = class {
       try {
         return await this.fetch(url2, { method, headers, ...body2 !== void 0 ? { body: body2 } : {}, redirect: "manual" });
       } catch (e) {
-        throw new CliError(`cannot reach ${url2.host}: ${e.message}`, EXIT.error, { code: "network.unreachable", retryable: true });
+        throw unreachable(url2.host, e);
       }
     };
     let res = await send(this.auth.bearer);
@@ -9329,6 +9354,80 @@ function parse(toml, options = {}) {
 // node_modules/smol-toml/dist/stringify.js
 var HAS_WELLFORMED = !!"".isWellFormed;
 
+// src/sandbox.ts
+function linkClaimed(ctx, projectId) {
+  if (projectId) writeLink(ctx.root, ctx.link = { project_id: projectId, api: ctx.apiBase, claimed: true });
+  removeSandbox(ctx.root);
+  ctx.sandbox = null;
+}
+async function sandboxState(ctx) {
+  const api = ctx.sandboxApi();
+  if (!ctx.sandbox || !api) return "none";
+  const st2 = (await api.request("GET", `/v1/sandbox/deployments/${ctx.sandbox.id}`, { allow: [401, 404] })).data?.status;
+  if (st2 === "active") return "active";
+  if (st2 === "claimed") {
+    linkClaimed(ctx, ctx.sandbox.project_id);
+    return "claimed";
+  }
+  removeSandbox(ctx.root);
+  ctx.sandbox = null;
+  return "gone";
+}
+var claimedError = () => new CliError(
+  "the user has claimed this folder's app: it is a project in their account now, and changing it needs sign-in",
+  EXIT.login,
+  { code: "sandbox.claimed", next_step: "Run `figala login`, give the user the link it prints, then `figala login --continue`. After that `figala deploy` updates the same project." }
+);
+var expiredError = () => new CliError(
+  "nobody claimed the app within the hour, so it was deleted",
+  EXIT.error,
+  { code: "sandbox.expired", next_step: "Run `figala deploy` again and give the user the new claim_url at once; or run `figala login` first, then the app goes straight into their account." }
+);
+async function liveSandbox(ctx) {
+  const s3 = await sandboxState(ctx);
+  if (s3 === "claimed" || s3 === "none" && ctx.link?.claimed) throw claimedError();
+  if (s3 === "gone") throw expiredError();
+}
+async function newClaim(ctx, api, id) {
+  const c = (await api.request("POST", `/v1/sandbox/deployments/${id}/claim`)).data;
+  const s3 = readSandbox(ctx.root);
+  if (s3?.id === id) writeSandbox(ctx.root, { ...s3, claim: claimOf(c) });
+  return c;
+}
+var claimOf = (c) => ({ url: c.claim_url, expires_at: new Date(Date.now() + Number(c.expires_in ?? 900) * 1e3).toISOString() });
+var KEEP_MS = 3 * 6e4;
+async function claimLink(ctx, api, id) {
+  const s3 = readSandbox(ctx.root);
+  if (s3?.id === id && s3.claim) {
+    const end = Date.parse(s3.claim.expires_at), left = end - Date.now();
+    if (left > KEEP_MS || left > 0 && end >= Date.parse(s3.expires_at) - 5e3) return s3.claim;
+  }
+  try {
+    return claimOf(await newClaim(ctx, api, id));
+  } catch {
+    return null;
+  }
+}
+function clock(iso) {
+  const t3 = Date.parse(iso ?? "");
+  if (Number.isNaN(t3)) return null;
+  const min = Math.max(0, Math.floor((t3 - Date.now()) / 6e4));
+  return `${new Date(t3).toISOString().slice(11, 16)} UTC (in ${min} minute${min === 1 ? "" : "s"})`;
+}
+async function claimPart(ctx, api, sb) {
+  const c = await claimLink(ctx, api, sb.id);
+  const at2 = clock(sb.expires_at), deleted = at2 ? `at ${at2}` : "one hour after the first deploy";
+  const say = c ? `Give the user claim_url and tell them: open it and sign in to keep the app. Until then nobody can open the app, and it is deleted ${deleted}. The link works until ${clock(c.expires_at)}.` : `Nobody can open the app until the user claims it, and it is deleted ${deleted}.`;
+  return {
+    data: c ? { claim_url: c.url, claim_expires_at: c.expires_at } : {},
+    say,
+    text: [
+      `It is not in an account yet: nobody can open it, and it is deleted ${deleted}.`,
+      c ? `To keep it, open ${c.url} and sign in. The link works until ${clock(c.expires_at)}; for a new one run: figala claim` : "To keep it, run: figala claim"
+    ]
+  };
+}
+
 // src/context.ts
 function makeCtx(o) {
   const base = apiBase(o.env, o.apiFlag);
@@ -9424,6 +9523,19 @@ async function findProject(api, idOrSlug) {
   return (await listProjects(api)).find((p2) => p2.id === idOrSlug || p2.slug === idOrSlug) ?? null;
 }
 var overview = async (api, projectId) => (await api.request("GET", `/v1/projects/${projectId}`)).data;
+var STOPPED = {
+  payment_overdue: "an invoice of the organization is still open. The user pays it on the Billing page of the dashboard; then the project starts again by itself.",
+  plan_ended: "its paid period has ended. The user chooses a plan on the project's page in the dashboard, or moves it to the free plan there if it fits.",
+  withdrawn: "the order for its plan was withdrawn. The user chooses a plan on the project's page in the dashboard, or moves it to the free plan there if it fits.",
+  no_subscription: "it is on a paid plan and the organization has no subscription. The user chooses a plan on the project's page in the dashboard, or moves it to the free plan there if it fits.",
+  restricted: "a measure under the Acceptable Use Policy. The reason is in the email to the owners and admins; the project's page in the dashboard says how to object."
+};
+function stopped(o) {
+  if (o.suspended && ["plan_ended", "withdrawn", "no_subscription"].includes(o.suspended.reason) && (o.pending_plan || o.pending_payment)) return { reason: o.suspended.reason, say: `The project is stopped until its new plan starts: ${o.pending_plan ? `the plan is ordered and starts on ${o.pending_plan.starts_at.slice(0, 10)}; the user can start it now on the Billing page of the dashboard.` : "the plan is ordered, but its first payment did not go through. The user pays it on the Billing page of the dashboard; then the project starts again by itself."} Its data is kept.` };
+  if (o.suspended) return { reason: o.suspended.reason, say: `The project is stopped: ${STOPPED[o.suspended.reason] ?? "the project's page in the dashboard says why."} Its data is kept.` };
+  if (o.status === "paused") return { reason: "paused", say: "The project is paused (7 days without a visitor or a deployment). `figala resume` or the next deployment starts it again; its data is kept." };
+  return null;
+}
 async function defaultPlan(api) {
   const kind = (await api.request("GET", "/v1/me").catch(() => null))?.data?.organization?.plan_kind;
   return kind === "business" ? "pool" : "free";
@@ -9448,18 +9560,19 @@ async function locateProject(api, key) {
   return null;
 }
 async function currentProject(ctx, api, flag) {
+  if (!flag && !ctx.link) await sandboxState(ctx);
   const key = flag ?? ctx.link?.project_id ?? tomlProject(ctx.root);
   if (!key) throw new CliError("no project for this folder", EXIT.usage, { code: "project.unknown", next_step: "Run `figala link <project>`, pass --project, or deploy (it creates the project)." });
   const found = await locateProject(api, key);
   if (!found) throw new CliError(`no project ${key} in your organizations`, EXIT.error, { code: "project.not_found", next_step: "List them with `figala projects`, or choose the organization with --org." });
   return found;
 }
-function pickService(o, name, linked) {
+function pickService(o, name, linked, noService = "Deploy first: `figala deploy`.") {
   const s3 = name ? o.services.find((x) => x.name === name || x.id === name) : linked && o.services.find((x) => x.id === linked) || o.services.find((x) => x.primary) || o.services[0];
   if (!s3) throw new CliError(
     name ? `no service ${name} in project ${o.slug}` : `project ${o.slug} has no service yet`,
     EXIT.error,
-    { code: "service.not_found", next_step: name ? `Services: ${o.services.map((x) => x.name).join(", ") || "none"}.` : "Deploy first: `figala deploy`." }
+    { code: "service.not_found", next_step: name ? `Services: ${o.services.map((x) => x.name).join(", ") || "none"}.` : noService }
   );
   return s3;
 }
@@ -9500,6 +9613,7 @@ async function confirm(ctx, o) {
     rl.close();
   }
 }
+var serviceUrl = (svc, projectUrl) => svc.urls[0] ?? (svc.type === "worker" || svc.type === "cron" ? null : projectUrl);
 
 // src/commands/agency.ts
 import { existsSync as existsSync4, readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "node:fs";
@@ -9508,6 +9622,8 @@ import { basename, resolve as resolve2 } from "node:path";
 // src/detect.ts
 import { existsSync as existsSync3, readFileSync as readFileSync3 } from "node:fs";
 import { join as join3 } from "node:path";
+var BOTS = ["discord.js", "telegraf", "grammy", "node-telegram-bot-api", "@slack/bolt", "discord.py", "py-cord", "python-telegram-bot", "aiogram", "pytelegrambotapi", "slack-bolt"];
+var DEV_SERVER = /^(?:cross-env )?(?:[A-Z_][A-Z0-9_]*=\S* )*(?:npx )?(?:vite(?: (?:dev|serve|preview))?|astro(?: (?:dev|start|preview))?|ng (?:serve|s)|(?:react-scripts|craco|react-app-rewired) start|docusaurus (?:start|serve)|gatsby (?:develop|serve|start)|(?:@11ty\/)?eleventy|hexo (?:server|s)|(?:vitepress|vuepress(?:-vite|-webpack)?) (?:dev|preview|serve)|nuxt (?:dev|preview))(?: [^;&|]*)?$/;
 var NODE_FRAMEWORKS = [
   // The first match wins: meta-frameworks before the libraries they are built on.
   { dep: "next", framework: "nextjs", type: "web", port: 3e3 },
@@ -9515,12 +9631,24 @@ var NODE_FRAMEWORKS = [
   { dep: "@react-router/node", framework: "react-router", type: "web", port: 3e3 },
   { dep: "@remix-run/node", framework: "remix", type: "web", port: 3e3 },
   { dep: "@sveltejs/kit", framework: "sveltekit", type: "web", port: 3e3 },
+  { dep: "@tanstack/react-start", framework: "tanstack-start", type: "web", port: 3e3 },
+  { dep: "@astrojs/node", framework: "astro", type: "web", port: 3e3 },
   { dep: "astro", framework: "astro", type: "static" },
+  { dep: "@docusaurus/core", framework: "docusaurus", type: "static" },
+  { dep: "gatsby", framework: "gatsby", type: "static" },
+  { dep: "@11ty/eleventy", framework: "eleventy", type: "static" },
+  { dep: "hexo", framework: "hexo", type: "static" },
+  { dep: "@angular/ssr", framework: "angular", type: "web", port: 3e3 },
+  { dep: "@angular/core", framework: "angular", type: "static" },
   { dep: "@nestjs/core", framework: "nestjs", type: "web", port: 3e3 },
   { dep: "hono", framework: "hono", type: "web", port: 3e3 },
   { dep: "fastify", framework: "fastify", type: "web", port: 3e3 },
   { dep: "express", framework: "express", type: "web", port: 3e3 },
-  { dep: "vite", framework: "vite", type: "static" }
+  { dep: "react-scripts", framework: "create-react-app", type: "static" },
+  { dep: "vite", framework: "vite", type: "static" },
+  // After the app frameworks: a library or an app often has its documentation next to it.
+  { dep: "vitepress", framework: "vitepress", type: "static" },
+  { dep: "vuepress", framework: "vuepress", type: "static" }
 ];
 var PYTHON_FRAMEWORKS = [
   { dep: "django", framework: "django", type: "web", port: 8e3 },
@@ -9555,7 +9683,8 @@ function exposedPort(dir) {
 function detectProject(dir) {
   const r = detectApp(dir);
   if (!r.dockerfile) return r;
-  return { ...r, type: "web", port: exposedPort(dir) ?? r.port };
+  const port = exposedPort(dir);
+  return { ...r, type: r.type === "worker" && port === null ? "worker" : "web", port: port ?? r.port };
 }
 function detectApp(dir) {
   const r = {
@@ -9584,7 +9713,10 @@ function detectApp(dir) {
       r.port = "port" in known2 ? known2.port : null;
     }
     if (pkg.scripts?.build) r.build = `${run3} build`;
-    if (pkg.scripts?.start) r.start = r.packageManager === "npm" ? "npm start" : `${run3} start`;
+    if (!known2 && BOTS.some((n) => n in deps)) r.type = "worker";
+    const target4 = /^(?:npm|pnpm|yarn|bun)(?: run)? ([\w:-]+)$/.exec(String(pkg.scripts?.start ?? ""))?.[1];
+    const script = String((target4 && pkg.scripts?.[target4]) ?? pkg.scripts?.start ?? "");
+    if (pkg.scripts?.start && !DEV_SERVER.test(script)) r.start = r.packageManager === "npm" ? "npm start" : `${run3} start`;
     r.wantsPostgres = POSTGRES_NODE.some((n) => n in deps);
     return r;
   }
@@ -9597,6 +9729,7 @@ function detectApp(dir) {
       r.type = known2.type;
       r.port = known2.port;
     }
+    if (!known2 && BOTS.some((n) => py.has(n))) r.type = "worker";
     r.wantsPostgres = POSTGRES_PYTHON.some((n) => py.has(n));
   }
   return r;
@@ -9617,20 +9750,21 @@ function suggestProjectName(raw) {
 }
 var q = (v2) => JSON.stringify(v2);
 function renderToml(project3, f2) {
+  const name = f2.type === "worker" ? "bot" : "web";
   const lines = [
     "# Generated by figala init. Detection is a suggestion: check this file before you commit it.",
     "# Secrets do not belong here; set them with `figala env set` instead.",
     `project = ${q(project3)}`,
     "",
-    "[services.web]",
+    `[services.${name}]`,
     `type = ${q(f2.type)}`,
-    "primary = true"
+    ...f2.type === "worker" ? [] : ["primary = true"]
   ];
   if (f2.dockerfile) lines.push('dockerfile = "Dockerfile"');
   if (f2.build && !f2.dockerfile) lines.push(`build = ${q(f2.build)}`);
   if (f2.start && !f2.dockerfile && f2.type !== "static") lines.push(`start = ${q(f2.start)}`);
   if (f2.port && f2.type !== "static") lines.push(`port = ${f2.port}`);
-  if (f2.wantsPostgres) lines.push("", "[services.web.env]", 'DATABASE_URL = "${{db.DATABASE_URL}}"', "", "[databases.db]", 'engine = "postgres"');
+  if (f2.wantsPostgres) lines.push("", `[services.${name}.env]`, 'DATABASE_URL = "${{db.DATABASE_URL}}"', "", "[databases.db]", 'engine = "postgres"');
   return `${lines.join("\n")}
 `;
 }
@@ -10510,8 +10644,11 @@ async function startDevice(c, api, f2) {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams({ client_id: c.client_id, scope: c.scopes.join(" "), resource: c.resource })
+  }).catch((e) => {
+    throw unreachable(new URL(c.device_authorization_endpoint).host, e);
   });
   const j2 = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new CliError("too many sign-ins from this network just now", EXIT.error, { code: "login.rate_limited", retryable: true, next_step: `Run \`figala login\` again in ${retryAfter(res) || 30} seconds.` });
   if (!res.ok || !j2.device_code) throw new CliError(`the sign-in could not start (${res.status} ${j2.error ?? ""})`, EXIT.error, { code: "login.start_failed", retryable: true });
   return {
     api,
@@ -10526,13 +10663,15 @@ async function startDevice(c, api, f2) {
     expires_at: Date.now() + Number(j2.expires_in ?? 900) * 1e3
   };
 }
+var retryAfter = (res) => Math.min(Number(res.headers.get("retry-after")) || Number(res.headers.get("x-retry-after")) || 0, 300);
 async function pollOnce(p2, f2) {
   const res = await f2(p2.token_endpoint, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: p2.device_code, client_id: p2.client_id })
-  });
-  if (res.status === 429) return { status: "pending", slowDown: true, retryAfter: Math.min(Number(res.headers.get("retry-after")) || 0, 300) };
+  }).catch(() => null);
+  if (res?.status === 429) return { status: "pending", slowDown: true, unchecked: "rate_limited", retryAfter: retryAfter(res) };
+  if (!res || res.status >= 500) return { status: "pending", slowDown: true, unchecked: "unreachable" };
   const j2 = await res.json().catch(() => ({}));
   if (res.ok && j2.access_token) return { status: "ok", access_token: j2.access_token, refresh_token: j2.refresh_token, expires_in: j2.expires_in };
   if (j2.error === "authorization_pending") return { status: "pending" };
@@ -10542,14 +10681,43 @@ async function pollOnce(p2, f2) {
   throw new CliError(`the sign-in failed (${res.status} ${j2.error ?? ""})`, EXIT.error, { code: "login.failed" });
 }
 async function poll(p2, f2, until, sleep2) {
-  let interval = p2.interval * 1e3;
-  while (Date.now() < Math.min(until, p2.expires_at)) {
+  let interval = p2.interval * 1e3, last = { status: "pending" };
+  const end = Math.min(until, p2.expires_at);
+  while (Date.now() < end) {
     const r = await pollOnce(p2, f2);
     if (r.status !== "pending") return r;
+    last = r;
     if (r.slowDown) interval += 5e3;
-    await sleep2(Math.max(interval, (r.retryAfter ?? 0) * 1e3));
+    const wait2 = Math.max(interval, (r.retryAfter ?? 0) * 1e3), left = end - Date.now();
+    if (wait2 >= left) {
+      await sleep2(Math.max(0, left));
+      break;
+    }
+    await sleep2(wait2);
   }
-  return { status: Date.now() >= p2.expires_at ? "expired" : "pending" };
+  return Date.now() >= p2.expires_at ? { status: "expired" } : last;
+}
+function pendingText(r, p2, again) {
+  const link2 = p2.verification_uri_complete ?? p2.verification_uri;
+  if (r.unchecked === "rate_limited") return {
+    code: "login.rate_limited",
+    message: "the approval could not be checked yet: too many sign-in checks from this network",
+    next_step: `If the user already approved, nothing is lost: ${again} in ${Math.max(10, r.retryAfter ?? 0)} seconds. If not, the link is ${link2}.`
+  };
+  if (r.unchecked === "unreachable") return {
+    code: "login.unreachable",
+    message: "the approval could not be checked yet: Figala did not answer",
+    next_step: `If the user already approved, nothing is lost: ${again} in 10 seconds. If not, the link is ${link2}.`
+  };
+  return { code: "login.pending", message: "no approval yet", next_step: `Not approved yet: ask the user to open ${link2}, check that it shows the code ${p2.user_code}, and approve; then ${again}.` };
+}
+var REUSE_MS = 5 * 6e4;
+async function waiting(ctx, f2) {
+  const p2 = readJson(pendingFile(ctx.env));
+  if (!p2 || p2.api !== ctx.apiBase || p2.expires_at <= Date.now()) return null;
+  const r = await pollOnce(p2, f2).catch(() => null);
+  if (r?.status === "ok") return { pending: p2, first: r };
+  return r?.status === "pending" && p2.expires_at - Date.now() > REUSE_MS ? { pending: p2, first: null } : null;
 }
 async function afterLogin(apiBase2, token, env, f2, ua) {
   const api = new Api({ base: apiBase2, auth: { kind: "oauth", bearer: token }, userAgent: ua, fetch: f2 });
@@ -10579,8 +10747,11 @@ async function login(ctx, o) {
   if (o.continue && (!pending || pending.expires_at <= Date.now())) {
     throw new CliError("no sign-in is waiting (or it expired); run `figala login` again", EXIT.login, { code: "login.no_pending", next_step: "Run `figala login` to get a new link." });
   }
+  const again = pending ? null : await waiting(ctx, f2);
+  if (again?.first) pending = again.pending;
   if (!pending) {
-    pending = await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
+    checkConfigWritable(ctx.env);
+    pending = again?.pending ?? await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
     writePrivateJson(pendingFile(ctx.env), pending);
     const link2 = pending.verification_uri_complete ?? pending.verification_uri;
     ctx.out.info(`To sign in, open ${link2}
@@ -10600,11 +10771,14 @@ and check that the page shows the code ${pending.user_code}.`);
     else ctx.out.info("Waiting for the approval\u2026");
   }
   const until = Date.now() + (o.timeoutSec ?? 900) * 1e3;
-  const r = await poll(pending, f2, until, sleep2);
+  const r = again?.first ?? await poll(pending, f2, until, sleep2);
   if (r.status !== "ok") {
-    if (r.status !== "pending") rmSync2(pendingFile(ctx.env), { force: true });
-    const msg = r.status === "denied" ? "the sign-in was denied" : r.status === "expired" ? "the sign-in link expired" : "no approval yet";
-    throw new CliError(msg, EXIT.login, { code: `login.${r.status}`, next_step: r.status === "pending" ? "Run `figala login --continue` again after the user approved." : "Run `figala login` for a new link." });
+    if (r.status === "pending") {
+      const { message, ...rest } = pendingText(r, pending, "run `figala login --continue`");
+      throw new CliError(message, EXIT.login, { ...rest, retryable: true });
+    }
+    rmSync2(pendingFile(ctx.env), { force: true });
+    throw new CliError(r.status === "denied" ? "the sign-in was denied" : "the sign-in link expired", EXIT.login, { code: `login.${r.status}`, next_step: "Run `figala login` for a new link." });
   }
   rmSync2(pendingFile(ctx.env), { force: true });
   const where = await ctx.store.set({
@@ -10650,6 +10824,7 @@ async function loginStep(ctx, waitSec = 30) {
   let pending = readJson(pendingFile(ctx.env));
   if (pending && (pending.expires_at <= Date.now() || pending.api !== ctx.apiBase)) pending = null;
   if (!pending) {
+    checkConfigWritable(ctx.env);
     pending = await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
     writePrivateJson(pendingFile(ctx.env), pending);
     return {
@@ -10663,11 +10838,13 @@ async function loginStep(ctx, waitSec = 30) {
   }
   const r = await poll(pending, f2, Date.now() + waitSec * 1e3, sleep2);
   if (r.status === "pending") {
+    const t3 = pendingText(r, pending, "call login again");
     return {
       status: "pending",
       verification_uri_complete: pending.verification_uri_complete ?? pending.verification_uri,
       user_code: pending.user_code,
-      next_step: "Not approved yet: ask the user to open the link and approve, then call login again."
+      ...r.unchecked ? { reason: t3.message } : {},
+      next_step: t3.next_step
     };
   }
   rmSync2(pendingFile(ctx.env), { force: true });
@@ -10704,7 +10881,7 @@ async function sandboxTarget(ctx) {
     return { id: tid.slice("sandbox:".length), api: env, projectId: me2?.auth?.project_ids?.[0] ?? null };
   }
   const api = ctx.sandboxApi();
-  if (!ctx.sandbox || !api) throw noSandbox();
+  if (!ctx.sandbox || !api) throw ctx.link?.claimed ? claimedError() : noSandbox();
   return { id: ctx.sandbox.id, api, projectId: ctx.sandbox.project_id };
 }
 async function claimStatus(ctx) {
@@ -10712,25 +10889,22 @@ async function claimStatus(ctx) {
   const r = await t3.api.request("GET", `/v1/sandbox/deployments/${t3.id}`, { allow: [401, 404] });
   if (r.status === 401 || r.status === 404) {
     removeSandbox(ctx.root);
-    throw new CliError("the deployment expired or was removed", EXIT.error, { code: "sandbox.expired", next_step: "Deploy again: `figala deploy`." });
+    throw expiredError();
   }
   return { id: t3.id, projectId: t3.projectId, ...r.data };
-}
-function afterClaim(ctx, projectId) {
-  if (projectId) writeLink(ctx.root, { project_id: projectId, api: ctx.apiBase });
-  removeSandbox(ctx.root);
 }
 async function claim(ctx, flags) {
   if (flags.status) {
     const s3 = await claimStatus(ctx);
-    if (s3.status === "claimed") afterClaim(ctx, s3.projectId);
+    if (s3.status === "claimed") linkClaimed(ctx, s3.projectId);
+    if (s3.status === "expired") removeSandbox(ctx.root);
     ctx.out.result(
       {
         id: s3.id,
         status: s3.status,
         ...s3.url ? { url: s3.url } : {},
         ...s3.expires_at ? { expires_at: s3.expires_at } : {},
-        ...s3.status === "claimed" ? { next_step: "Sign in to continue: `figala login`; the next deploy goes to the same project." } : {}
+        ...s3.status === "claimed" ? { next_step: "Sign in to continue: `figala login`; the next deploy goes to the same project." } : s3.status === "expired" ? { next_step: expiredError().data.next_step } : {}
       },
       `Status: ${s3.status}`
     );
@@ -10739,14 +10913,16 @@ async function claim(ctx, flags) {
   const t3 = await sandboxTarget(ctx);
   let c;
   try {
-    c = (await t3.api.request("POST", `/v1/sandbox/deployments/${t3.id}/claim`)).data;
+    c = await newClaim(ctx, t3.api, t3.id);
   } catch (e) {
     if (e instanceof CliError && e.exit === EXIT.login) {
-      const s3 = await claimStatus(ctx).catch(() => null);
-      if (s3?.status === "claimed") {
-        afterClaim(ctx, s3.projectId);
-        throw new CliError("the deployment is already claimed", EXIT.login, { code: "sandbox.claimed", next_step: "Sign in to continue: `figala login`." });
+      const s3 = await claimStatus(ctx);
+      if (s3.status === "claimed") {
+        linkClaimed(ctx, s3.projectId);
+        throw new CliError("the deployment is already claimed", EXIT.login, { code: "sandbox.claimed", next_step: "Sign in to continue: `figala login`; the next deploy goes to the same project." });
       }
+      removeSandbox(ctx.root);
+      throw expiredError();
     }
     throw e;
   }
@@ -10774,14 +10950,17 @@ and sign in or create an account (code ${c.user_code}, valid ${Math.round(c.expi
     await ctx.sleep(every);
     const s3 = await claimStatus(ctx);
     if (s3.status === "claimed") {
-      afterClaim(ctx, s3.projectId);
+      linkClaimed(ctx, s3.projectId);
       ctx.out.result(
         { status: "claimed", id: t3.id, project_id: s3.projectId, next_step: "Sign in to continue: `figala login`; the next deploy goes to the same project." },
         "Claimed. Sign in with `figala login` to keep deploying."
       );
       return EXIT.ok;
     }
-    if (s3.status !== "active") throw new CliError(`the deployment is ${s3.status}`, EXIT.error, { code: `sandbox.${s3.status}` });
+    if (s3.status !== "active") {
+      removeSandbox(ctx.root);
+      throw expiredError();
+    }
   }
   throw new CliError("not claimed yet", EXIT.login, {
     code: "sandbox.claim_pending",
@@ -10791,15 +10970,219 @@ and sign in or create an account (code ${c.user_code}, valid ${Math.round(c.expi
 }
 
 // src/commands/deploy.ts
-import { existsSync as existsSync6, readFileSync as readFileSync6, rmSync as rmSync4 } from "node:fs";
-import { basename as basename2, join as join6, resolve as resolve4 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync8, rmSync as rmSync4 } from "node:fs";
+import { basename as basename3, join as join7, resolve as resolve5 } from "node:path";
+
+// src/env-files.ts
+import { readFileSync as readFileSync6 } from "node:fs";
+import { basename as basename2, join as join5 } from "node:path";
+
+// src/commands/env.ts
+import { existsSync as existsSync5, readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
+import { resolve as resolve3 } from "node:path";
+var KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
+var RESERVED2 = /^(PORT|HOSTNAME|FIGALA_.*)$/;
+async function scopePath(ctx, flags) {
+  const { api, project: project3, o } = await projectTarget(ctx, flags);
+  switch (flags.scope ?? "service") {
+    case "service": {
+      const svc = pickService(o, flags.service, ctx.link?.service_id, "Before the first deployment set it for the whole project: add --scope project.");
+      return { api, path: `/v1/services/${svc.id}/variables`, scope: "service", name: svc.name };
+    }
+    case "environment": {
+      const e = pickEnvironment(o, flags.env);
+      return { api, path: `/v1/environments/${e.id}/variables`, scope: "environment", name: e.name };
+    }
+    case "project":
+      return { api, path: `/v1/projects/${project3.id}/variables`, scope: "project", name: project3.slug };
+    case "org": {
+      const org = api.auth.org ?? (await api.request("GET", "/v1/me")).data?.organization?.id;
+      if (!org) throw new CliError("no organization selected", EXIT.usage, { code: "org.not_selected", next_step: "Pass --org or run `figala orgs use <slug>`." });
+      return { api, path: `/v1/orgs/${org}/variables`, scope: "org", name: org };
+    }
+    default:
+      throw new UsageError("--scope is service, environment, project or org");
+  }
+}
+var requiresStep = (r) => r === "redeploy" ? "Run `figala redeploy` so the running app gets the change." : r === "rebuild" ? "A build-time variable changed: run `figala deploy` (or push to the connected branch) to rebuild." : null;
+async function envList(ctx, flags) {
+  const t3 = await scopePath(ctx, flags);
+  const vars = (await t3.api.request("GET", t3.path)).data ?? [];
+  ctx.out.result(
+    { scope: t3.scope, name: t3.name, variables: vars },
+    vars.map((v2) => `${v2.key}=${v2.secret ? "(secret)" : v2.value ?? ""}${v2.build && !v2.runtime ? "  (build only)" : v2.build ? "  (build and run time)" : ""}`).join("\n") || `No variables on ${t3.scope} ${t3.name}.`
+  );
+  return EXIT.ok;
+}
+async function put(ctx, t3, variables, verb, skipped = []) {
+  const r = await t3.api.request("PUT", t3.path, { body: { variables } });
+  const next = requiresStep(r.body?.requires);
+  const keys = Object.keys(variables);
+  ctx.out.result(
+    { scope: t3.scope, name: t3.name, [verb]: keys, ...skipped.length ? { skipped } : {}, requires: r.body?.requires ?? "none", ...next ? { next_step: next } : {} },
+    `${verb === "set" ? "Set" : "Removed"} ${keys.join(", ")} on ${t3.scope} ${t3.name}.${skipped.length ? `
+Skipped ${skipped.join(", ")}: Figala sets ${skipped.length > 1 ? "them" : "it"} for every app.` : ""}${next ? `
+${next}` : ""}`
+  );
+  return EXIT.ok;
+}
+function wrapper(flags) {
+  if (flags.secret && flags.plain) throw new UsageError("--secret and --plain exclude each other");
+  return (value) => flags.secret || flags.plain || flags.build ? { value, ...flags.secret ? { secret: true } : flags.plain ? { secret: false } : {}, ...flags.build ? { build: true } : {} } : value;
+}
+async function envSet(ctx, args, flags, readStdin3) {
+  if (!args.length) throw new UsageError("usage: figala env set KEY=VALUE \u2026 | figala env set KEY --stdin");
+  const variables = {};
+  const wrap = wrapper(flags);
+  if (flags.stdin) {
+    if (args.length !== 1 || args[0].includes("=")) throw new UsageError("with --stdin give one KEY (without =VALUE)");
+    const value = (await readStdin3()).replace(/\r?\n$/, "");
+    variables[args[0]] = wrap(value);
+  } else {
+    for (const a of args) {
+      const i = a.indexOf("=");
+      if (i < 1) throw new UsageError(`${a}: use KEY=VALUE (or KEY --stdin)`);
+      variables[a.slice(0, i)] = wrap(a.slice(i + 1));
+    }
+    if (flags.secret) ctx.out.info("tip: `figala env set KEY --stdin --secret` keeps a secret out of the process list and the shell history");
+  }
+  for (const k2 of Object.keys(variables)) if (!KEY.test(k2)) throw new UsageError(`${k2} is not a valid variable name`);
+  return put(ctx, await scopePath(ctx, flags), variables, "set");
+}
+async function envUnset(ctx, keys, flags) {
+  if (!keys.length) throw new UsageError("usage: figala env unset KEY \u2026");
+  return put(ctx, await scopePath(ctx, flags), Object.fromEntries(keys.map((k2) => [k2, null])), "removed");
+}
+var quote = (v2) => /^[A-Za-z0-9_./:@,+-]*$/.test(v2) ? v2 : `"${v2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\$/g, "\\$")}"`;
+async function envPull(ctx, file, flags) {
+  const path = resolve3(ctx.root, file ?? ".env.figala");
+  if (existsSync5(path) && !flags.force) throw new CliError(`${path} exists`, EXIT.usage, { code: "env.file_exists", next_step: "Pass --force to overwrite it, or name another file." });
+  const t3 = await scopePath(ctx, flags);
+  const vars = (await t3.api.request("GET", t3.path)).data ?? [];
+  const lines = [
+    `# figala env pull: ${t3.scope} ${t3.name}. Secret values are not downloaded.`,
+    ...vars.map((v2) => v2.secret || v2.value === null ? `# ${v2.key} is secret` : `${v2.key}=${quote(v2.value)}`)
+  ];
+  writeFileSync3(path, `${lines.join("\n")}
+`, { mode: 384 });
+  const secrets = vars.filter((v2) => v2.secret).map((v2) => v2.key);
+  ctx.out.result({ path, written: vars.length - secrets.length, secret_not_written: secrets }, `Wrote ${vars.length - secrets.length} variables to ${path}${secrets.length ? ` (secret, not written: ${secrets.join(", ")})` : ""}.`);
+  return EXIT.ok;
+}
+function parseDotenv(text3) {
+  const out = {};
+  const lines = text3.replace(/\r\n/g, "\n").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const m2 = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(lines[i]);
+    if (!m2) continue;
+    let v2 = m2[2];
+    if (v2.startsWith('"')) {
+      let s3 = v2.slice(1);
+      let res = "";
+      for (let j2 = 0; ; ) {
+        if (j2 >= s3.length) {
+          if (i + 1 < lines.length) {
+            s3 += `
+${lines[++i]}`;
+            continue;
+          }
+          break;
+        }
+        const c = s3[j2];
+        if (c === "\\" && j2 + 1 < s3.length) {
+          res += s3[j2 + 1] === "n" ? "\n" : s3[j2 + 1];
+          j2 += 2;
+          continue;
+        }
+        if (c === '"') break;
+        res += c;
+        j2++;
+      }
+      v2 = res;
+    } else if (v2.startsWith("'")) {
+      const end = v2.indexOf("'", 1);
+      v2 = end < 0 ? v2.slice(1) : v2.slice(1, end);
+    } else v2 = v2.replace(/\s+#.*$/, "").trim();
+    out[m2[1]] = v2;
+  }
+  return out;
+}
+async function envPush(ctx, file, flags) {
+  const path = resolve3(ctx.root, file ?? ".env");
+  if (!existsSync5(path)) throw new CliError(`no file ${path}`, EXIT.usage, { code: "env.file_missing" });
+  const vars = parseDotenv(readFileSync5(path, "utf8"));
+  if (!Object.keys(vars).length) throw new CliError(`${path} has no KEY=VALUE lines`, EXIT.usage, { code: "env.file_empty" });
+  const skipped = Object.keys(vars).filter((k2) => RESERVED2.test(k2)), rest = Object.entries(vars).filter(([k2]) => !RESERVED2.test(k2));
+  if (!rest.length) throw new CliError(`${path} has only ${skipped.join(", ")}, which Figala sets for every app`, EXIT.usage, { code: "env.file_empty" });
+  const wrap = wrapper(flags);
+  return put(ctx, await scopePath(ctx, flags), Object.fromEntries(rest.map(([k2, v2]) => [k2, wrap(v2)])), "set", skipped);
+}
+
+// src/env-files.ts
+var PUBLIC_PREFIX = /^(NEXT_PUBLIC_|VITE_|PUBLIC_|NUXT_PUBLIC_|REACT_APP_|EXPO_PUBLIC_|GATSBY_)/;
+var TEMPLATE = /\.(example|sample|template|dist|defaults|test|development)(\.local)?$/;
+function publicNames(root, files2) {
+  const names = /* @__PURE__ */ new Set();
+  for (const f2 of files2) {
+    if (TEMPLATE.test(basename2(f2))) continue;
+    let text3;
+    try {
+      text3 = readFileSync6(join5(root, f2), "utf8");
+    } catch {
+      continue;
+    }
+    for (const [k2, v2] of Object.entries(parseDotenv(text3))) if (v2 && PUBLIC_PREFIX.test(k2)) names.add(k2);
+  }
+  return [...names].sort();
+}
+async function notSet(api, names, scopes) {
+  if (!names.length) return [];
+  const set = /* @__PURE__ */ new Set();
+  for (const path of scopes) {
+    try {
+      for (const v2 of (await api.request("GET", path)).data ?? []) set.add(v2.key);
+    } catch {
+      return [];
+    }
+  }
+  return names.filter((n) => !set.has(n));
+}
+var setHint = (names, signedIn2, service2 = "web") => signedIn2 ? `Set ${names.length > 1 ? "them" : "it"} with \`figala env set ${names.map((n) => `${n}=<value>`).join(" ")}${service2 === "web" ? "" : ` --service ${service2}`}\`` : `Put ${names.length > 1 ? "them" : "it"} in figala.toml under ${envTable(service2)} (${names[0]} = "<value>")`;
+var envTable = (service2 = "web") => `[services.${service2}.env]`;
+
+// src/first-answer.ts
+async function firstAnswer(url2, doFetch, sleep2, o = { tries: 3, timeoutMs: 1e4 }) {
+  if (!url2 || !/^https?:\/\//.test(url2)) return null;
+  let status2 = 0, body = "";
+  for (let i = 0; i < o.tries; i++) {
+    if (i) await sleep2(3e3);
+    try {
+      const r = await doFetch(url2, { redirect: "manual", signal: AbortSignal.timeout(o.timeoutMs), headers: { accept: "text/html,*/*", "user-agent": "figala-first-answer" } });
+      status2 = r.status;
+      body = status2 >= 400 ? (await r.text()).slice(0, 4e3) : "";
+    } catch {
+      status2 = 0;
+    }
+    if (status2 > 0 && status2 < 400) return null;
+  }
+  if (status2 === 0 || /No app at this address|figala\.dev\//.test(body)) return null;
+  if (/Blocked hosts?|Blocked request|DisallowedHost|Invalid (?:HTTP_HOST|host)|allowedHosts|Host (?:is )?not (?:permitted|allowed)/i.test(body) || status2 === 400 && /<h1>Bad Request \(400\)<\/h1>|Bad Request/i.test(body))
+    return {
+      status: status2,
+      message: `The app is live, and it answers ${status2} on ${url2}: it refuses the address.`,
+      fix: "Add the address to the list of allowed hosts: ALLOWED_HOSTS in Django, config.hosts in Rails, host_authorization in Sinatra, allowedHosts in Vite. The app can read it from the FIGALA_PUBLIC_URL variable. Then deploy again."
+    };
+  if (status2 >= 500) return { status: status2, message: `The app is live, and it answers ${status2} on ${url2}.`, fix: "The reason is in its log: figala logs, or the logs tool. The most common ones: a secret that is not set (APP_KEY in Laravel), and a database without its tables (set the migration as predeploy in figala.toml)." };
+  if (status2 === 404) return { status: status2, message: `The app is live, and it has no page at ${url2} (404).`, fix: "That is fine for an API. Otherwise check that the build writes the pages into the folder the app serves." };
+  return null;
+}
 
 // src/pack.ts
 var import_ignore = __toESM(require_ignore(), 1);
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync as existsSync5, lstatSync, mkdtempSync, readdirSync, readFileSync as readFileSync5, rmSync as rmSync3, statSync } from "node:fs";
+import { createReadStream, existsSync as existsSync6, lstatSync, mkdtempSync, readdirSync, readFileSync as readFileSync7, rmSync as rmSync3, statSync } from "node:fs";
 import { homedir as homedir2, tmpdir } from "node:os";
-import { join as join5, posix, resolve as resolve3 } from "node:path";
+import { join as join6, posix, resolve as resolve4 } from "node:path";
 
 // node_modules/tar/dist/esm/index.min.js
 import Qr from "events";
@@ -13778,17 +14161,17 @@ function listFiles(root) {
   const files2 = [];
   const skipped = { env: [], symlinks: [], ignored: 0 };
   const rootRules = [];
-  const fi2 = join5(root, ".figalaignore");
-  if (existsSync5(fi2)) rootRules.push({ base: "", ig: (0, import_ignore.default)().add(readFileSync5(fi2, "utf8")) });
+  const fi2 = join6(root, ".figalaignore");
+  if (existsSync6(fi2)) rootRules.push({ base: "", ig: (0, import_ignore.default)().add(readFileSync7(fi2, "utf8")) });
   const ignored = (rules, rel, dir) => rules.some((r) => {
     const sub = r.base ? posix.relative(r.base, rel) : rel;
     return !sub.startsWith("..") && sub !== "" && r.ig.ignores(dir ? `${sub}/` : sub);
   });
   const walk = (relDir, parentRules) => {
-    const abs = join5(root, relDir);
+    const abs = join6(root, relDir);
     const rules = [...parentRules];
-    const gi2 = join5(abs, ".gitignore");
-    if (existsSync5(gi2)) rules.push({ base: relDir, ig: (0, import_ignore.default)().add(readFileSync5(gi2, "utf8")) });
+    const gi2 = join6(abs, ".gitignore");
+    if (existsSync6(gi2)) rules.push({ base: relDir, ig: (0, import_ignore.default)().add(readFileSync7(gi2, "utf8")) });
     for (const e of readdirSync(abs, { withFileTypes: true }).sort((a, b2) => a.name.localeCompare(b2.name))) {
       const rel = relDir ? `${relDir}/${e.name}` : e.name;
       if (e.isSymbolicLink()) {
@@ -13819,10 +14202,10 @@ function listFiles(root) {
   return { files: files2, skipped };
 }
 function checkFolder(root, home = homedir2()) {
-  if (!existsSync5(root) || !statSync(root).isDirectory()) throw new CliError(`not a folder: ${root}`, EXIT.usage, { code: "deploy.not_a_folder" });
-  if (isInside(resolve3(root), resolve3(home))) {
+  if (!existsSync6(root) || !statSync(root).isDirectory()) throw new CliError(`not a folder: ${root}`, EXIT.usage, { code: "deploy.not_a_folder" });
+  if (isInside(resolve4(root), resolve4(home))) {
     throw new CliError(
-      `refusing to upload ${resolve3(root)}: it is your home folder or contains it; run the command in the app's own folder`,
+      `refusing to upload ${resolve4(root)}: it is your home folder or contains it; run the command in the app's own folder`,
       EXIT.usage,
       { code: "deploy.home_folder", next_step: "Go to the app's folder first (cd path/to/your-app), then run the same command there. No app yet? Start from a template: https://figala.dev/templates" }
     );
@@ -13837,9 +14220,9 @@ function checkFolder(root, home = homedir2()) {
 }
 async function packFolder(root, max = MAX_UPLOAD_BYTES, home = homedir2()) {
   const { files: files2, skipped } = checkFolder(root, home);
-  const dir = mkdtempSync(join5(tmpdir(), "figala-"));
-  const file = join5(dir, "source.tar.gz");
-  const safe = files2.filter((f2) => !lstatSync(join5(root, f2)).isSymbolicLink());
+  const dir = mkdtempSync(join6(tmpdir(), "figala-"));
+  const file = join6(dir, "source.tar.gz");
+  const safe = files2.filter((f2) => !lstatSync(join6(root, f2)).isSymbolicLink());
   await Qn({ gzip: true, cwd: root, file, portable: true, follow: false, noDirRecurse: true }, safe);
   const bytes = statSync(file).size;
   if (bytes > max) {
@@ -13854,9 +14237,11 @@ async function packFolder(root, max = MAX_UPLOAD_BYTES, home = homedir2()) {
 // src/commands/deploy.ts
 var size = (b2) => b2 < 1024 ? `${b2} B` : b2 < 1024 * 1024 ? `${Math.round(b2 / 1024)} KB` : `${(b2 / 1024 / 1024).toFixed(1)} MB`;
 var TERMINAL = /* @__PURE__ */ new Set(["live", "failed", "cancelled", "superseded", "rolled_back"]);
+var HINT_HOLDS_MS = 2e4;
 async function waitDeployment(ctx, api, id, timeoutSec) {
   const until = Date.now() + timeoutSec * 1e3;
-  let last = "";
+  let last = "", said = "", since = 0;
+  const agent = !ctx.interactive && !ctx.env.CI;
   for (; ; ) {
     const d = (await api.request("GET", `/v1/deployments/${id}`)).data;
     if (d?.status !== last) {
@@ -13864,6 +14249,13 @@ async function waitDeployment(ctx, api, id, timeoutSec) {
       ctx.out.info(`deployment ${id}: ${last}${d?.reason && !TERMINAL.has(last) ? ` (${d.reason})` : ""}`);
     }
     if (TERMINAL.has(d?.status)) return d;
+    const h = d?.status === "starting" ? d.hint : null;
+    if (h && h.message !== said) {
+      said = h.message;
+      since = Date.now();
+      ctx.out.warn([h.message, h.fix?.[0]].filter(Boolean).join(" "));
+    }
+    if (agent && h?.code === "start.not_reachable" && Date.now() - since >= HINT_HOLDS_MS) return { ...d, not_answering: true };
     if (Date.now() > until) return { ...d, timed_out: true };
     await ctx.sleep(3e3);
   }
@@ -13875,9 +14267,9 @@ function tomlImage(dir, service2, sandbox) {
   return typeof image === "string" ? image : null;
 }
 var runsReadyImage = (dir) => Object.values(readToml(dir)?.services ?? {}).some((s3) => typeof s3?.image === "string");
-async function run(ctx, api, dir, svc, config2, sandbox = false) {
+async function run(ctx, api, dir, projectId, svc, config2, sandbox = false) {
   const image = config2 ? tomlImage(dir, svc.name, sandbox) : null;
-  if (!image) return uploadAndBuild(ctx, api, dir, svc.id);
+  if (!image) return uploadAndBuild(ctx, api, dir, svc.id, [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], ...sandbox ? [] : [`/v1/projects/${projectId}/variables`]]);
   const err = config2.image_errors.find((e) => e.service_id === svc.id);
   if (err) throw new CliError(err.message, EXIT.error, { code: err.code, service: svc.name, image });
   ctx.out.info(`${svc.name} runs the image ${image}: no build, the folder is not uploaded`);
@@ -13885,32 +14277,58 @@ async function run(ctx, api, dir, svc, config2, sandbox = false) {
   const id = started?.deployment_id ?? (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body: {} })).data.id;
   return { build_id: null, deployment_id: id, cold: null };
 }
-async function uploadAndBuild(ctx, api, dir, serviceId) {
+async function uploadAndBuild(ctx, api, dir, serviceId, scopes) {
   const packed = await packFolder(dir);
   try {
     if (packed.skipped.env.length) ctx.out.info(`left out (secrets stay on this machine): ${packed.skipped.env.join(", ")}`);
+    const missing = await notSet(api, publicNames(dir, packed.skipped.env), scopes);
+    if (missing.length) ctx.out.warn(`the browser code reads these variables, and they are not set on Figala, so this build has no value for them: ${missing.join(", ")}`);
     if (packed.skipped.symlinks.length) ctx.out.warn(`symbolic links are not uploaded: ${packed.skipped.symlinks.slice(0, 5).join(", ")}${packed.skipped.symlinks.length > 5 ? " \u2026" : ""}`);
     ctx.out.info(`uploading ${packed.files} files (${size(packed.bytes)})\u2026`);
-    const up = (await api.request("POST", `/v1/services/${serviceId}/uploads`, { raw: readFileSync6(packed.file), contentType: "application/gzip" })).data;
+    const up = (await api.request("POST", `/v1/services/${serviceId}/uploads`, { raw: readFileSync8(packed.file), contentType: "application/gzip" })).data;
     const b2 = (await api.request("POST", `/v1/services/${serviceId}/builds`, { body: { upload_id: up.id, deploy: true } })).data;
-    return { upload: { id: up.id, sha256: packed.sha256, bytes: packed.bytes, files: packed.files }, build_id: b2.id, deployment_id: b2.deployment_id, cold: b2.cold_start ?? null };
+    return {
+      upload: { id: up.id, sha256: packed.sha256, bytes: packed.bytes, files: packed.files },
+      build_id: b2.id,
+      deployment_id: b2.deployment_id,
+      cold: b2.cold_start ?? null,
+      ...missing.length ? { variables_not_set: missing } : {}
+    };
   } finally {
     rmSync4(packed.dir, { recursive: true, force: true });
   }
 }
 async function finish(ctx, api, r, flags, extra) {
+  const sandbox = extra.sandbox;
   if (!flags.wait) {
-    ctx.out.result({ status: "queued", ...r, ...extra, next_step: `Follow it: figala status${r.build_id ? `, or figala logs --build ${r.build_id}` : ""}.` }, `Deployment ${r.deployment_id} queued.`);
+    const claim3 = sandbox ? await claimPart(ctx, api, sandbox) : null;
+    ctx.out.result(
+      { status: "queued", ...r, ...extra, ...claim3?.data, next_step: `Follow it: figala status${r.build_id ? `, or figala logs --build ${r.build_id}` : ""}.${claim3 ? ` ${claim3.say}` : ""}` },
+      [`Deployment ${r.deployment_id} queued.`, ...claim3?.text ?? []].join("\n")
+    );
     return EXIT.ok;
   }
   const d = await waitDeployment(ctx, api, r.deployment_id, flags.timeoutSec);
   if (d.status === "live") {
-    const sandbox = extra.sandbox;
-    ctx.out.result({ status: "live", ...r, ...extra }, [
-      `Live: ${extra.url ?? ""}`.trim(),
-      ...sandbox?.claimed === false ? [`It is not in an account yet: nobody can open it, and it is deleted ${sandbox.expires_at ? `at ${sandbox.expires_at}` : "within the hour"}. To keep it, run: figala claim`] : []
-    ].join("\n"));
+    const unset = r.variables_not_set?.length ? `The page was built without ${r.variables_not_set.join(", ")}. ${setHint(r.variables_not_set, !sandbox, extra.service?.name)}, then deploy again.` : null;
+    const claim3 = sandbox ? await claimPart(ctx, api, sandbox) : null;
+    const answer = sandbox ? null : await firstAnswer(extra.url, ctx.fetch, ctx.sleep);
+    const next = [unset, answer && answer.status !== 404 ? answer.fix : null, claim3 ? `${claim3.say} For a new link run \`figala claim\`.` : null].filter(Boolean).join(" ");
+    ctx.out.result(
+      { status: "live", ...r, ...extra, ...d.hint ? { hint: d.hint } : {}, ...answer ? { first_answer: answer } : {}, ...claim3?.data, ...next ? { next_step: next } : {} },
+      [extra.url ? `Live: ${extra.url}` : `Live: ${extra.service?.name ?? "the service"} is running (it has no web address).`, ...d.hint ? [`${d.hint.message} ${d.hint.fix[0]}`] : [], ...answer ? [`${answer.message} ${answer.fix}`] : [], ...unset ? [unset] : [], ...claim3?.text ?? []].join("\n")
+    );
     return EXIT.ok;
+  }
+  if (d.not_answering) {
+    throw new CliError(d.hint.message, EXIT.error, {
+      code: "deploy.not_answering",
+      ...r,
+      ...extra,
+      status: d.status,
+      hint: d.hint,
+      next_step: `${d.hint.fix[0]} Then deploy again: the new deployment replaces this one. (This one keeps trying for a few more minutes: \`figala status\`.)`
+    });
   }
   if (d.timed_out) {
     throw new CliError(
@@ -13921,28 +14339,22 @@ async function finish(ctx, api, r, flags, extra) {
   }
   const ex = (await api.request("GET", `/v1/deployments/${r.deployment_id}/explanation`, { allow: [403, 404] }).catch(() => null))?.data?.explanation ?? null;
   const why = d.failure?.message ?? (d.reason ? String(d.reason).split("\n")[0] : null);
-  throw new CliError(`the deployment ${d.status}${why ? `: ${why}` : ""}`, EXIT.error, {
+  throw new CliError(`the deployment ${d.status === "superseded" ? "was replaced" : d.status === "cancelled" ? "was cancelled" : d.status}${why ? `: ${why}` : ""}`, EXIT.error, {
     code: d.failure?.code ?? `deploy.${d.status}`,
     status: d.status,
     ...r,
     ...extra,
     failure: d.failure ?? null,
     explanation: ex,
-    next_step: ex?.fix?.[0] ?? (r.build_id ? `Read the build log: figala logs --build ${r.build_id}.` : "Read the log: figala logs.")
+    next_step: d.status === "superseded" ? "A newer deployment of this service replaced this one, nothing is broken: follow the newer one with `figala status`." : ex?.fix?.[0] ?? (r.build_id ? `Read the build log: figala logs --build ${r.build_id}.` : "Read the log: figala logs.")
   });
 }
 async function deployAsSandbox(ctx, dir, flags) {
+  await sandboxState(ctx);
+  if (ctx.link?.claimed) throw claimedError();
+  if (ctx.link && (ctx.link.api ?? ctx.apiBase) === ctx.apiBase) throw needLogin("this folder belongs to a project in a Figala account; deploying to it needs sign-in");
   let s3 = ctx.sandbox && new Date(ctx.sandbox.expires_at).getTime() > Date.now() + 6e4 ? ctx.sandbox : null;
   let api = s3 ? ctx.sandboxApi() : null;
-  if (s3 && api) {
-    const st2 = (await api.request("GET", `/v1/sandbox/deployments/${s3.id}`, { allow: [401, 404] })).data;
-    if (st2?.status !== "active") {
-      removeSandbox(ctx.root);
-      s3 = null;
-      api = null;
-      if (st2?.status === "claimed") throw claimedError();
-    }
-  }
   if (!s3 || !api) {
     const anon = new Api({ base: ctx.apiBase, auth: { kind: "none" }, userAgent: ctx.userAgent, fetch: ctx.fetch });
     let created;
@@ -13968,41 +14380,40 @@ async function deployAsSandbox(ctx, dir, flags) {
     api = new Api({ base: ctx.apiBase, auth: { kind: "sandbox", bearer: s3.token }, userAgent: ctx.userAgent, fetch: ctx.fetch });
   }
   const config2 = await applyToml(ctx, api, dir, s3.project_id);
-  const svc = config2 ? pickService(await overview(api, s3.project_id), flags.service, s3.service_id) : { id: s3.service_id, name: "web" };
-  const r = await run(ctx, api, dir, svc, config2, true);
-  return { api, r, extra: {
-    url: s3.url,
-    ...configOut(config2),
-    sandbox: { id: s3.id, expires_at: s3.expires_at, claimed: false },
-    next_step: "Nobody can see the app until it is claimed: run `figala claim` and give the user the claim_url."
-  } };
+  const svc = config2 ? pickService(await overview(api, s3.project_id), flags.service, s3.service_id) : { id: s3.service_id, name: "web", environment_id: s3.environment_id };
+  const r = await run(ctx, api, dir, s3.project_id, svc, config2, true);
+  return { api, r, extra: { service: { id: svc.id, name: svc.name }, url: s3.url, ...configOut(config2), sandbox: { id: s3.id, expires_at: s3.expires_at, claimed: false } } };
 }
-var claimedError = () => new CliError(
-  "this folder's deployment was claimed; the sandbox token no longer works",
-  EXIT.login,
-  { code: "sandbox.claimed", next_step: "Sign in to continue: run `figala login` and give the user the link it prints, then deploy again." }
-);
 var configOut = (c) => c ? { config: { applied: true, changes: c.changes, warnings: c.warnings } } : {};
 async function deploy(ctx, flags) {
   const s3 = await startDeploy(ctx, flags);
   return finish(ctx, s3.api, s3.r, flags, s3.extra);
 }
 async function startDeploy(ctx, flags) {
-  const dir = flags.dir ? resolve4(flags.dir) : ctx.root;
+  const dir = flags.dir ? resolve5(flags.dir) : ctx.root;
   if (!runsReadyImage(dir)) checkFolder(dir);
   const signed = await ctx.api();
   if (signed.auth.kind === "sandbox") return deployWithSandboxToken(ctx, signed, dir, flags);
   if (signed.auth.kind === "none") return deployAsSandbox(ctx, dir, flags);
-  const key = flags.project ?? ctx.link?.project_id ?? tomlProject(dir) ?? suggestProjectName(basename2(dir));
+  const before = ctx.link ? "none" : await sandboxState(ctx);
+  const key = flags.project ?? ctx.link?.project_id ?? tomlProject(dir) ?? suggestProjectName(basename3(dir));
   if (!key) throw new CliError("cannot derive a project name from the folder", EXIT.usage, { next_step: "Pass --project <name>." });
   const found = await locateProject(signed, key);
   let api = found?.api ?? signed;
   let p2 = found?.project ?? null;
+  let note = null;
   if (!p2) {
-    if (/^[0-9A-Z]{26}$/.test(key)) throw new CliError(`no project ${key} in your organizations`, EXIT.error, { code: "project.not_found" });
+    if (key === ctx.link?.project_id || /^[0-9A-Z]{26}$/.test(key)) {
+      throw new CliError(ctx.link?.claimed ? "this folder's app was claimed into another account" : `no project ${key} in your organizations`, EXIT.error, {
+        code: "project.not_found",
+        next_step: "Sign in with the account that has this project (`figala logout`, then `figala login`), or pass --project <name> to deploy the folder as a separate project."
+      });
+    }
+    if (ctx.link?.claimed) await askSecond(ctx, signed, key);
     const plan = flags.plan ?? await defaultPlan(api);
     const made = await api.request("POST", "/v1/projects", { body: { name: key, slug: key, plan } });
     p2 = made.data;
+    if (before === "active") ctx.out.warn(note = `${ctx.sandbox.url} was deployed before sign-in and stays a separate app: it is deleted at ${clock(ctx.sandbox.expires_at)}, and claiming it now would add it as another project`);
     ctx.out.info(`created project ${key} (${made.data?.plan ?? plan})`);
     if (made.data?.payment_required) ctx.out.info(`${plan} needs a subscription: the project runs on the free plan now; the checkout moves it to ${plan}: ${made.data.checkout_url}`);
   }
@@ -14015,16 +14426,28 @@ async function startDeploy(ctx, flags) {
   }
   const env = flags.env ? pickEnvironment(o, flags.env) : null;
   const svc = env ? pickService({ ...o, services: o.services.filter((s3) => s3.environment_id === env.id) }, flags.service) : pickService(o, flags.service, ctx.link?.service_id);
-  const r = await run(ctx, api, dir, svc, config2);
-  return { api, r, extra: { project: { id: o.id, slug: o.slug }, service: { id: svc.id, name: svc.name }, url: svc.urls[0] ?? o.url, ...configOut(config2) } };
+  const r = await run(ctx, api, dir, o.id, svc, config2);
+  return { api, r, extra: { project: { id: o.id, slug: o.slug }, service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), ...configOut(config2), ...note ? { note } : {} } };
+}
+async function askSecond(ctx, api, name) {
+  const { claimed: _2, ...link2 } = ctx.link;
+  const mine = await locateProject(api, link2.project_id);
+  writeLink(ctx.root, link2);
+  if (!mine) return;
+  throw new CliError(`this folder's app is already the project ${mine.project.slug}: it was deployed before sign-in and claimed`, EXIT.usage, {
+    code: "project.already_claimed",
+    project: mine.project.slug,
+    url: mine.project.url,
+    next_step: `Run \`figala deploy\` without --project to update it; \`figala rename ${name}\` gives it that name. For a second, separate project run the same command again.`
+  });
 }
 async function applyToml(ctx, api, dir, projectId) {
-  const file = join6(dir, "figala.toml");
-  if (!existsSync6(file)) return null;
+  const file = join7(dir, "figala.toml");
+  if (!existsSync7(file)) return null;
   const a = (await api.request(
     "PUT",
     `/v1/projects/${projectId}/config`,
-    { raw: new TextEncoder().encode(readFileSync6(file, "utf8")), contentType: "application/toml" }
+    { raw: new TextEncoder().encode(readFileSync8(file, "utf8")), contentType: "application/toml" }
   )).data;
   for (const c of a.changes ?? []) ctx.out.info(`figala.toml: ${c}`);
   for (const w2 of a.warnings ?? []) ctx.out.info(`figala.toml (warning): ${w2}`);
@@ -14034,16 +14457,12 @@ async function deployWithSandboxToken(ctx, api, dir, flags) {
   const me2 = (await api.request("GET", "/v1/me")).data;
   const projectId = me2?.auth?.project_ids?.[0];
   if (!projectId) throw claimedError();
+  const id = String(me2.auth.token_id ?? "").replace(/^sandbox:/, "");
   const config2 = await applyToml(ctx, api, dir, projectId);
   const o = await overview(api, projectId);
   const svc = pickService(o, flags.service);
-  const r = await run(ctx, api, dir, svc, config2, true);
-  return { api, r, extra: {
-    url: svc.urls[0] ?? o.url,
-    ...configOut(config2),
-    sandbox: { project_id: projectId, claimed: false },
-    next_step: "Nobody can see the app until it is claimed: run `figala claim` and give the user the claim_url."
-  } };
+  const r = await run(ctx, api, dir, projectId, svc, config2, true);
+  return { api, r, extra: { service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), ...configOut(config2), sandbox: { id, project_id: projectId, claimed: false } } };
 }
 
 // src/commands/logs.ts
@@ -14056,6 +14475,7 @@ function sinceToIso(v2, now = Date.now()) {
 async function target(ctx, flags) {
   const api0 = await ctx.api();
   if (api0.auth.kind === "none" || api0.auth.kind === "sandbox") {
+    if (api0.auth.kind === "none") await liveSandbox(ctx);
     const api2 = api0.auth.kind === "sandbox" ? api0 : ctx.sandboxApi();
     const projectId = ctx.sandbox?.project_id ?? (api2 ? (await api2.request("GET", "/v1/me")).data?.auth?.project_ids?.[0] : null);
     if (!api2 || !projectId) throw new CliError("sign-in required", EXIT.login, { code: "auth.required", next_step: "Run `figala login` (or deploy first: `figala deploy`)." });
@@ -14126,8 +14546,8 @@ async function buildLogs(ctx, api, svc, id, follow2) {
 }
 
 // src/commands/buckets.ts
-import { existsSync as existsSync7, readFileSync as readFileSync7, statSync as statSync2, writeFileSync as writeFileSync3 } from "node:fs";
-import { basename as basename3, extname, resolve as resolve5 } from "node:path";
+import { existsSync as existsSync8, readFileSync as readFileSync9, statSync as statSync2, writeFileSync as writeFileSync4 } from "node:fs";
+import { basename as basename4, extname, resolve as resolve6 } from "node:path";
 var listBuckets = async (api, projectId) => (await api.request("GET", `/v1/projects/${projectId}/buckets`)).data ?? [];
 function pickBucket(list3, name, project3) {
   const b2 = name ? list3.find((x) => x.name === name || x.id === name) : list3.length === 1 ? list3[0] : void 0;
@@ -14213,22 +14633,22 @@ async function buckets(ctx, args, flags) {
 (open for 15 minutes)`);
         return EXIT.ok;
       }
-      const file = resolve5(ctx.options.cwd ?? process.cwd(), flags.out ?? basename3(a));
-      if (existsSync7(file) && !flags.force) throw new CliError(`${flags.out ?? basename3(a)} already exists`, EXIT.usage, { code: "file.exists", next_step: "Pass --out <file> for another name, or --force to overwrite." });
+      const file = resolve6(ctx.options.cwd ?? process.cwd(), flags.out ?? basename4(a));
+      if (existsSync8(file) && !flags.force) throw new CliError(`${flags.out ?? basename4(a)} already exists`, EXIT.usage, { code: "file.exists", next_step: "Pass --out <file> for another name, or --force to overwrite." });
       const res = await ctx.fetch(l.url);
       if (!res.ok) throw new CliError(res.status === 404 ? `no file ${a} in ${s3.name}` : `the file storage answered ${res.status}`, EXIT.error, { code: res.status === 404 ? "bucket.object_not_found" : "bucket.storage_unavailable", next_step: `List the files: \`figala buckets files ${s3.name}\`.` });
       const bytes = new Uint8Array(await res.arrayBuffer());
-      writeFileSync3(file, bytes);
+      writeFileSync4(file, bytes);
       ctx.out.result({ bucket: s3.name, key: a, file, bytes: bytes.length }, `${a} (${size2(bytes.length)}) saved to ${file}`);
       return EXIT.ok;
     }
     case "put": {
       if (!name || !a) throw new UsageError(USAGE2);
-      const s3 = pickBucket(list3, name, project3.slug), file = resolve5(ctx.options.cwd ?? process.cwd(), a);
-      if (!existsSync7(file) || !statSync2(file).isFile()) throw new CliError(`no such file: ${a}`, EXIT.usage, { code: "file.missing" });
+      const s3 = pickBucket(list3, name, project3.slug), file = resolve6(ctx.options.cwd ?? process.cwd(), a);
+      if (!existsSync8(file) || !statSync2(file).isFile()) throw new CliError(`no such file: ${a}`, EXIT.usage, { code: "file.missing" });
       if (statSync2(file).size > PUT_MAX) throw new CliError("one file is at most 1 GB here", EXIT.usage, { code: "file.too_large", next_step: "Use an S3 client with the bucket's credentials for larger files." });
-      const key = !b2 ? basename3(file) : b2.endsWith("/") ? `${b2.replace(/^\/+/, "")}${basename3(file)}` : b2.replace(/^\/+/, "");
-      const l = await fileLink(api, s3.id, key, true), bytes = readFileSync7(file);
+      const key = !b2 ? basename4(file) : b2.endsWith("/") ? `${b2.replace(/^\/+/, "")}${basename4(file)}` : b2.replace(/^\/+/, "");
+      const l = await fileLink(api, s3.id, key, true), bytes = readFileSync9(file);
       const res = await ctx.fetch(l.url, { method: "PUT", headers: { "content-type": typeOf(key) }, body: bytes });
       if (!res.ok) throw new CliError(`the file storage answered ${res.status}`, EXIT.error, { code: "bucket.storage_unavailable", retryable: true, next_step: "Try again." });
       ctx.out.result({ bucket: s3.name, key, bytes: bytes.length, ...s3.public_url ? { url: `${s3.public_url.replace(/\/$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}` } : {} }, `${key} (${size2(bytes.length)}) uploaded to ${s3.name}.`);
@@ -14249,8 +14669,8 @@ async function buckets(ctx, args, flags) {
 
 // src/commands/db.ts
 import { spawn as spawn2 } from "node:child_process";
-import { writeFileSync as writeFileSync4 } from "node:fs";
-import { resolve as resolve6 } from "node:path";
+import { writeFileSync as writeFileSync5 } from "node:fs";
+import { resolve as resolve7 } from "node:path";
 
 // src/shares.ts
 async function findShare(api, dbId, reader) {
@@ -14584,8 +15004,8 @@ ${table(b2.backups ?? [], Object.keys((b2.backups ?? [])[0] ?? {}).slice(0, 5))}
     case "ca": {
       const { api, db: d } = await pick2(ctx, flags, args[0]);
       const pem = (await api.request("GET", `/v1/databases/${d.id}/ca`)).body;
-      const path = resolve6(ctx.root, flags.out ?? `${d.name}-ca.pem`);
-      writeFileSync4(path, pem);
+      const path = resolve7(ctx.root, flags.out ?? `${d.name}-ca.pem`);
+      writeFileSync5(path, pem);
       ctx.out.result({ database: d.name, path }, `Wrote ${path} (sslmode=verify-full, sslrootcert=${path}).`);
       return EXIT.ok;
     }
@@ -14792,143 +15212,6 @@ ${recordsText(del)}` : ""}`
   }
 }
 
-// src/commands/env.ts
-import { existsSync as existsSync8, readFileSync as readFileSync8, writeFileSync as writeFileSync5 } from "node:fs";
-import { resolve as resolve7 } from "node:path";
-var KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
-async function scopePath(ctx, flags) {
-  const { api, project: project3, o } = await projectTarget(ctx, flags);
-  switch (flags.scope ?? "service") {
-    case "service": {
-      const svc = pickService(o, flags.service, ctx.link?.service_id);
-      return { api, path: `/v1/services/${svc.id}/variables`, scope: "service", name: svc.name };
-    }
-    case "environment": {
-      const e = pickEnvironment(o, flags.env);
-      return { api, path: `/v1/environments/${e.id}/variables`, scope: "environment", name: e.name };
-    }
-    case "project":
-      return { api, path: `/v1/projects/${project3.id}/variables`, scope: "project", name: project3.slug };
-    case "org": {
-      const org = api.auth.org ?? (await api.request("GET", "/v1/me")).data?.organization?.id;
-      if (!org) throw new CliError("no organization selected", EXIT.usage, { code: "org.not_selected", next_step: "Pass --org or run `figala orgs use <slug>`." });
-      return { api, path: `/v1/orgs/${org}/variables`, scope: "org", name: org };
-    }
-    default:
-      throw new UsageError("--scope is service, environment, project or org");
-  }
-}
-var requiresStep = (r) => r === "redeploy" ? "Run `figala redeploy` so the running app gets the change." : r === "rebuild" ? "A build-time variable changed: run `figala deploy` (or push to the connected branch) to rebuild." : null;
-async function envList(ctx, flags) {
-  const t3 = await scopePath(ctx, flags);
-  const vars = (await t3.api.request("GET", t3.path)).data ?? [];
-  ctx.out.result(
-    { scope: t3.scope, name: t3.name, variables: vars },
-    vars.map((v2) => `${v2.key}=${v2.secret ? "(secret)" : v2.value ?? ""}${v2.build && !v2.runtime ? "  (build only)" : v2.build ? "  (build and run time)" : ""}`).join("\n") || `No variables on ${t3.scope} ${t3.name}.`
-  );
-  return EXIT.ok;
-}
-async function put(ctx, t3, variables, verb) {
-  const r = await t3.api.request("PUT", t3.path, { body: { variables } });
-  const next = requiresStep(r.body?.requires);
-  const keys = Object.keys(variables);
-  ctx.out.result(
-    { scope: t3.scope, name: t3.name, [verb]: keys, requires: r.body?.requires ?? "none", ...next ? { next_step: next } : {} },
-    `${verb === "set" ? "Set" : "Removed"} ${keys.join(", ")} on ${t3.scope} ${t3.name}.${next ? `
-${next}` : ""}`
-  );
-  return EXIT.ok;
-}
-function wrapper(flags) {
-  if (flags.secret && flags.plain) throw new UsageError("--secret and --plain exclude each other");
-  return (value) => flags.secret || flags.plain || flags.build ? { value, ...flags.secret ? { secret: true } : flags.plain ? { secret: false } : {}, ...flags.build ? { build: true } : {} } : value;
-}
-async function envSet(ctx, args, flags, readStdin3) {
-  if (!args.length) throw new UsageError("usage: figala env set KEY=VALUE \u2026 | figala env set KEY --stdin");
-  const variables = {};
-  const wrap = wrapper(flags);
-  if (flags.stdin) {
-    if (args.length !== 1 || args[0].includes("=")) throw new UsageError("with --stdin give one KEY (without =VALUE)");
-    const value = (await readStdin3()).replace(/\r?\n$/, "");
-    variables[args[0]] = wrap(value);
-  } else {
-    for (const a of args) {
-      const i = a.indexOf("=");
-      if (i < 1) throw new UsageError(`${a}: use KEY=VALUE (or KEY --stdin)`);
-      variables[a.slice(0, i)] = wrap(a.slice(i + 1));
-    }
-    if (flags.secret) ctx.out.info("tip: `figala env set KEY --stdin --secret` keeps a secret out of the process list and the shell history");
-  }
-  for (const k2 of Object.keys(variables)) if (!KEY.test(k2)) throw new UsageError(`${k2} is not a valid variable name`);
-  return put(ctx, await scopePath(ctx, flags), variables, "set");
-}
-async function envUnset(ctx, keys, flags) {
-  if (!keys.length) throw new UsageError("usage: figala env unset KEY \u2026");
-  return put(ctx, await scopePath(ctx, flags), Object.fromEntries(keys.map((k2) => [k2, null])), "removed");
-}
-var quote = (v2) => /^[A-Za-z0-9_./:@,+-]*$/.test(v2) ? v2 : `"${v2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\$/g, "\\$")}"`;
-async function envPull(ctx, file, flags) {
-  const path = resolve7(ctx.root, file ?? ".env.figala");
-  if (existsSync8(path) && !flags.force) throw new CliError(`${path} exists`, EXIT.usage, { code: "env.file_exists", next_step: "Pass --force to overwrite it, or name another file." });
-  const t3 = await scopePath(ctx, flags);
-  const vars = (await t3.api.request("GET", t3.path)).data ?? [];
-  const lines = [
-    `# figala env pull: ${t3.scope} ${t3.name}. Secret values are not downloaded.`,
-    ...vars.map((v2) => v2.secret || v2.value === null ? `# ${v2.key} is secret` : `${v2.key}=${quote(v2.value)}`)
-  ];
-  writeFileSync5(path, `${lines.join("\n")}
-`, { mode: 384 });
-  const secrets = vars.filter((v2) => v2.secret).map((v2) => v2.key);
-  ctx.out.result({ path, written: vars.length - secrets.length, secret_not_written: secrets }, `Wrote ${vars.length - secrets.length} variables to ${path}${secrets.length ? ` (secret, not written: ${secrets.join(", ")})` : ""}.`);
-  return EXIT.ok;
-}
-function parseDotenv(text3) {
-  const out = {};
-  const lines = text3.replace(/\r\n/g, "\n").split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    const m2 = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(lines[i]);
-    if (!m2) continue;
-    let v2 = m2[2];
-    if (v2.startsWith('"')) {
-      let s3 = v2.slice(1);
-      let res = "";
-      for (let j2 = 0; ; ) {
-        if (j2 >= s3.length) {
-          if (i + 1 < lines.length) {
-            s3 += `
-${lines[++i]}`;
-            continue;
-          }
-          break;
-        }
-        const c = s3[j2];
-        if (c === "\\" && j2 + 1 < s3.length) {
-          res += s3[j2 + 1] === "n" ? "\n" : s3[j2 + 1];
-          j2 += 2;
-          continue;
-        }
-        if (c === '"') break;
-        res += c;
-        j2++;
-      }
-      v2 = res;
-    } else if (v2.startsWith("'")) {
-      const end = v2.indexOf("'", 1);
-      v2 = end < 0 ? v2.slice(1) : v2.slice(1, end);
-    } else v2 = v2.replace(/\s+#.*$/, "").trim();
-    out[m2[1]] = v2;
-  }
-  return out;
-}
-async function envPush(ctx, file, flags) {
-  const path = resolve7(ctx.root, file ?? ".env");
-  if (!existsSync8(path)) throw new CliError(`no file ${path}`, EXIT.usage, { code: "env.file_missing" });
-  const vars = parseDotenv(readFileSync8(path, "utf8"));
-  if (!Object.keys(vars).length) throw new CliError(`${path} has no KEY=VALUE lines`, EXIT.usage, { code: "env.file_empty" });
-  const wrap = wrapper(flags);
-  return put(ctx, await scopePath(ctx, flags), Object.fromEntries(Object.entries(vars).map(([k2, v2]) => [k2, wrap(v2)])), "set");
-}
-
 // src/commands/rename.ts
 async function renameCmd(ctx, cim, flags) {
   if (!cim) throw new CliError("the new address is required: figala rename <name> (gives <name>.figala.app)", EXIT.usage, { code: "request.invalid" });
@@ -14969,7 +15252,7 @@ async function resumeCmd(ctx, flags) {
 
 // src/commands/export.ts
 import { createWriteStream, mkdirSync as mkdirSync2 } from "node:fs";
-import { dirname as dirname2, join as join7, normalize, resolve as resolve8, sep } from "node:path";
+import { dirname as dirname2, join as join8, normalize, resolve as resolve8, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 async function download(ctx, e, dir) {
@@ -14978,7 +15261,7 @@ async function download(ctx, e, dir) {
   for (const p2 of e.parts) {
     if (!p2.download_url) continue;
     const rel = normalize(p2.file).replace(/^(\.\.(\/|\\|$))+/, "");
-    const target4 = join7(root, rel);
+    const target4 = join8(root, rel);
     if (!target4.startsWith(root + sep)) throw new CliError(`unsafe file name in the export: ${p2.file}`, EXIT.error, { code: "export.unsafe_name" });
     mkdirSync2(dirname2(target4), { recursive: true });
     const res = await ctx.fetch(p2.download_url);
@@ -15204,8 +15487,8 @@ total: ${Object.entries(s3.totals ?? {}).map(([k2, n]) => `${k2} ${n}`).join(", 
 }
 
 // src/commands/manage.ts
-import { existsSync as existsSync9, readFileSync as readFileSync9 } from "node:fs";
-import { join as join8, resolve as resolve9 } from "node:path";
+import { existsSync as existsSync9, readFileSync as readFileSync10 } from "node:fs";
+import { join as join9, resolve as resolve9 } from "node:path";
 async function pauseCmd(ctx, flags) {
   const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
   await confirm(ctx, { yes: flags.yes, action: `pause ${project3.slug} (the app, its jobs and its database stop; the data stays)`, name: project3.slug });
@@ -15262,12 +15545,12 @@ async function configCmd(ctx, args, flags) {
     return EXIT.ok;
   }
   if (sub === "apply") {
-    const path = file ? resolve9(ctx.options.cwd ?? process.cwd(), file) : join8(ctx.root, "figala.toml");
+    const path = file ? resolve9(ctx.options.cwd ?? process.cwd(), file) : join9(ctx.root, "figala.toml");
     if (!existsSync9(path)) throw new CliError(`no such file: ${file ?? "figala.toml"}`, EXIT.usage, { code: "config.file_missing", next_step: "Write the live settings to a file first: `figala config show > figala.toml`." });
     const r = (await api.request(
       "PUT",
       `/v1/projects/${project3.id}/config`,
-      { raw: new Uint8Array(readFileSync9(path)), contentType: "application/toml", query: flags.dryRun ? { dry_run: "true" } : {} }
+      { raw: new Uint8Array(readFileSync10(path)), contentType: "application/toml", query: flags.dryRun ? { dry_run: "true" } : {} }
     )).data;
     const n = r.changes?.length ?? 0;
     const next = flags.dryRun ? "Nothing was changed. Apply it without --dry-run." : r.requires === "none" || !r.requires ? null : r.requires === "rebuild" ? "Run `figala deploy` to build with the new settings." : "Run `figala redeploy` to start with the new settings.";
@@ -22651,7 +22934,7 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "One project: its environments and services with their addresses, the live deployment and the last deployment (with the failure code if it failed).",
+    description: "One project: its environments and services with their addresses, the live deployment and the last deployment (with the failure code if it failed); stopped says why nothing runs when the whole project is paused or stopped.",
     input: object({ project: project2, response_format: format2 })
   }),
   t2({
@@ -22693,9 +22976,9 @@ var TOOLS = [
       folder: string2().optional().describe("Local server only: the folder to deploy, relative to the working folder (default .)"),
       repo: boolean2().optional().describe("true: build the head of the service's connected GitHub branch"),
       ref: string2().optional().describe("With repo: another branch"),
-      template: string2().optional().describe("A template id from list_templates: a direct template deploys into the project at once (no repository); a repository template creates a GitHub repository named repo_name"),
+      template: string2().optional().describe("A template id from list_templates: into an existing project (create_project makes one). A direct template deploys at once (no repository); a repository template creates a GitHub repository named repo_name"),
       repo_name: string2().optional().describe("With a repository template: the new repository's name"),
-      redeploy: boolean2().optional().describe("true: deploy the live version again without a build, so changed variables take effect"),
+      redeploy: boolean2().optional().describe("true: deploy the live version again without a build, so changed variables take effect; with nothing live yet, the last attempt"),
       environment: string2().optional().describe("The environment of the service (default production; for example pr-12)")
     })
   }),
@@ -22714,7 +22997,7 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "One deployment: queued, building, migrating, starting, live, failed, cancelled, superseded or rolled_back; with failure.code when it failed, and with response_format detailed its transitions. While it is underway, pass wait_seconds 50: the call waits for the outcome, so there is no need to poll quickly.",
+    description: "One deployment: queued, building, migrating, starting, live, failed, cancelled, superseded or rolled_back; with failure.code when it failed, and with response_format detailed its transitions. While it is underway, pass wait_seconds 50: the call waits for the outcome, so there is no need to poll quickly. When the log shows that the app cannot be reached (it listens on localhost or on another port), hint says so within a minute: fix it and deploy again. When a new live app answers an error on its own address, first_answer has the status and what to fix.",
     input: object({
       deployment_id: string2().describe("The id deploy or list_deployments returned"),
       response_format: format2,
@@ -38303,8 +38586,8 @@ async function run2(ctx, command, flags) {
 }
 
 // src/mcp.ts
-import { readFileSync as readFileSync10 } from "node:fs";
-import { basename as basename4, isAbsolute as isAbsolute2, relative as relative3, resolve as resolve10, sep as sep2 } from "node:path";
+import { readFileSync as readFileSync11 } from "node:fs";
+import { basename as basename5, isAbsolute as isAbsolute2, relative as relative3, resolve as resolve10, sep as sep2 } from "node:path";
 
 // node_modules/@modelcontextprotocol/server/dist/stdio.mjs
 var swallowsErrorsAfterClose = /* @__PURE__ */ Symbol("swallowsErrorsAfterClose");
@@ -38810,7 +39093,7 @@ var withoutHtml = (d) => {
   const { preview, ...rest } = d, { html: _html, ...p2 } = preview;
   return { ...rest, preview: p2 };
 };
-var waiting = (what, preview) => ({
+var waiting2 = (what, preview) => ({
   needs_confirmation: true,
   will: preview,
   next_step: preview.missing ? `Fix what is missing first; then show the user this ${what} and call again with confirm: true.` : `Nothing was sent. Show the user this ${what}; if they agree, call again with the same arguments and confirm: true.`
@@ -39037,11 +39320,11 @@ function agencyHandlers(h, o) {
     send_document: h(async (ctx, a) => {
       const api = await agencyApi(ctx), d = await findDocument(api, a.document, true), action = a.action ?? "send";
       const what = { action, signers: a.signers, message: a.message, link_only: a.link_only };
-      return a.confirm === true ? sendDocument(api, d.id, what) : waiting(action === "void" ? "withdrawal" : "email", await sendPreview(api, d.id, what));
+      return a.confirm === true ? sendDocument(api, d.id, what) : waiting2(action === "void" ? "withdrawal" : "email", await sendPreview(api, d.id, what));
     }),
     launch_project: h(async (ctx, a) => {
       const api = await agencyApi(ctx), { id, ...will } = await launchPreview(ctx, api, a);
-      if (a.confirm !== true) return a.action === "cancel" ? waiting("withdrawal", { cancel: will.invitation, project: will.project, client: will.client }) : waiting("invitation", will);
+      if (a.confirm !== true) return a.action === "cancel" ? waiting2("withdrawal", { cancel: will.invitation, project: will.project, client: will.client }) : waiting2("invitation", will);
       if (a.action === "cancel") {
         await api.request("DELETE", `/v1/agency/projects/${id}/launch`);
         return { cancelled: true, project: will.project };
@@ -39056,7 +39339,7 @@ function agencyHandlers(h, o) {
       }
       const r = await findReport(ctx, api, a);
       if (a.action === "update") return { report: (await api.request("PATCH", `/v1/agency/reports/${r.id}`, { body: given({ note: a.note, status: a.status }) })).data };
-      if (a.confirm !== true) return waiting("report", await reportPreview(api, r));
+      if (a.confirm !== true) return waiting2("report", await reportPreview(api, r));
       const s3 = (await api.request("POST", `/v1/agency/reports/${r.id}/send`)).data;
       return { sent_to: s3.sent_to, mail: s3.mail, report: reportRow(s3.report) };
     }),
@@ -39581,6 +39864,39 @@ function composeToFigala(text3, opts = {}) {
 `, web: primary?.name ?? null, services: result2, set_after: setAfter, notes };
 }
 
+// src/redeploy.ts
+var RUNNING = ["queued", "building", "migrating", "starting"];
+var WORDS = {
+  cli: { folder: "Deploy the folder: `figala deploy`.", follow: (id) => `It runs already (${id}). Follow it: \`figala status\`; the new variables take effect with the next deployment.` },
+  mcp: { folder: "Deploy the folder, a repository or a template with deploy.", follow: (id) => `Call deployment_status with deployment_id ${id} and wait_seconds 50; when it has ended, repeat this call for the new variables.` }
+};
+async function redeployService(api, svc, client2) {
+  const w2 = WORDS[client2];
+  const image = (d) => !d.build_id && d.image_repo && d.image_digest ? `${d.image_repo}@${d.image_digest}` : null;
+  const start = async (body2) => (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body: body2 })).data.id;
+  if (svc.live_deployment_id) {
+    const live = (await api.request("GET", `/v1/deployments/${svc.live_deployment_id}`)).data;
+    const body2 = live.build_id ? { build_id: live.build_id } : image(live) ? { image: image(live) } : null;
+    if (!body2) throw new CliError("the live deployment has neither a build nor an image to deploy again", EXIT.error, { code: "deployment.not_redeployable", next_step: w2.folder });
+    return { build_id: live.build_id ?? null, deployment_id: await start(body2), redeploy_of: live.id, from: "live", rebuild: false };
+  }
+  const last = ((await api.request("GET", `/v1/services/${svc.id}/deployments`)).data ?? [])[0];
+  if (!last) throw new CliError(`service ${svc.name} has no deployment yet`, EXIT.error, { code: "deployment.none", next_step: w2.folder });
+  if (RUNNING.includes(last.status) && last.status !== "starting") {
+    throw new CliError(`the first deployment of ${svc.name} is still ${last.status}`, EXIT.error, { code: "deployment.in_progress", deployment_id: last.id, status: last.status, next_step: w2.follow(last.id) });
+  }
+  const out = (deployment_id, build_id, rebuild) => ({ build_id, deployment_id, redeploy_of: last.id, from: "last_attempt", rebuild });
+  if (last.build_id && last.build?.status === "succeeded") return out(await start({ build_id: last.build_id }), last.build_id, false);
+  const source = (await api.request("GET", `/v1/services/${svc.id}`)).data.source ?? null;
+  if (source?.image) return out(await start({}), null, false);
+  if (!last.build_id && image(last)) return out(await start({ image: image(last) }), null, false);
+  const upload = last.build?.upload_id && Date.parse(last.build.upload_expires_at ?? "") > Date.now() ? last.build.upload_id : null;
+  const body = source?.repo ? { source: "git", deploy: true } : upload ? { upload_id: upload, deploy: true } : null;
+  if (!body) throw new CliError(`the last build of ${svc.name} failed, and the uploaded folder is no longer kept`, EXIT.error, { code: "deployment.not_redeployable", next_step: w2.folder });
+  const b2 = (await api.request("POST", `/v1/services/${svc.id}/builds`, { body })).data;
+  return out(b2.deployment_id, b2.id, true);
+}
+
 // src/mcp-tools.ts
 var SECRET = /^(password|secret|secret_access_key|token|agent_token|smtp_url|api_key|access_token|refresh_token)$/i;
 function noSecrets(v2) {
@@ -39591,6 +39907,7 @@ function noSecrets(v2) {
 async function anyApi(ctx) {
   const api = await ctx.api();
   if (api.auth.kind !== "none") return api;
+  await liveSandbox(ctx);
   const s3 = ctx.sandboxApi();
   if (s3) return s3;
   throw needSignIn();
@@ -39639,6 +39956,7 @@ async function waitWhile(ctx, seconds, get2, going, first) {
   }
   return x;
 }
+var notReachable = (d) => d.status === "starting" && d.hint?.code === "start.not_reachable";
 var deploymentView = (d, detailed) => ({
   id: d.id,
   status: d.status,
@@ -39646,24 +39964,41 @@ var deploymentView = (d, detailed) => ({
   build_id: d.build_id,
   trigger: d.trigger,
   failure: d.failure ?? null,
+  ...d.hint ? { hint: d.hint } : {},
   created_at: d.created_at,
   live_at: d.live_at,
   ...detailed ? { reason: d.reason, events: d.events, image_digest: d.image_digest } : {},
-  ...d.status === "failed" ? { next_step: "Call explain_failure with this deployment_id." } : UNDERWAY.includes(d.status) ? { next_step: "Call deployment_status again with wait_seconds 50." } : {}
+  ...d.status === "failed" ? { next_step: "Call explain_failure with this deployment_id." } : notReachable(d) ? { next_step: `Do not wait for it. ${d.hint.fix[0]} Then deploy again: the new deployment replaces this one.` } : UNDERWAY.includes(d.status) ? { next_step: "Call deployment_status again with wait_seconds 50." } : {}
 });
-function toolNextStep(code, side) {
-  if (code === "project.unknown") return `Pass project (its slug or id; list_projects lists them)${side === "local" ? ", or deploy the folder: that creates the project" : ""}.`;
-  if (code === "project.not_found") return "Call list_projects for the projects of this organization.";
+async function answerOf(ctx, api, d) {
+  if (!(Date.now() - Date.parse(d.live_at ?? "") < 6e5)) return null;
+  const svc = (await api.request("GET", `/v1/services/${d.service_id}`).catch(() => null))?.data;
+  const url2 = (svc?.urls ?? []).find((u2) => /^https:\/\/[a-z0-9-]+\.figala\.app\/?$/.test(u2)) ?? null;
+  return svc?.live_deployment_id === d.id ? firstAnswer(url2, ctx.outside ?? ctx.fetch, ctx.sleep, { tries: 1, timeoutMs: 6e3 }) : null;
+}
+function toolNextStep(code, side, a) {
+  if (code === "project.already_claimed") return "Call deploy again without project to update it; manage_project with action rename changes its name. For a second, separate project repeat this call.";
+  if (code === "sandbox.expired") return "Call deploy again for a new one and give the user its claim_url at once; or call login first, then the app goes straight into their account.";
+  if (code === "project.unknown") return `Pass project (its slug or id; list_projects lists them). If there is none yet, call create_project first, then repeat this call with it${side === "local" && !a.template && !a.repo ? "; or deploy the folder: that creates the project" : ""}.`;
+  if (code === "project.not_found") return "Call list_projects for the projects of this organization, or create_project for a new one.";
   return null;
+}
+var SIGN_IN = "Call the login tool, give the user its link, and call login again after they approved.";
+function signInStep(code, linked) {
+  if (code === "auth.required" && !linked) return needSignIn().data.next_step;
+  if (code === "sandbox.daily_limit" || code === "sandbox.no_capacity") return `Do not deploy again before sign-in. ${SIGN_IN} Then deploy: signed in there is no such limit.`;
+  if (code === "sandbox.claimed") return `${SIGN_IN} Then deploy: it updates the same project.`;
+  return `${SIGN_IN} Then repeat this call.`;
 }
 function toolHandlers(mk, o) {
   const h = (f2) => async (a) => {
+    let ctx = null;
     try {
-      return noSecrets(await f2(mk(), a));
+      return noSecrets(await f2(ctx = mk(), a));
     } catch (e) {
       if (e instanceof CliError) {
-        if (e.exit === EXIT.login) throw new CliError(e.message, e.exit, { ...e.data, next_step: o.side === "local" ? needSignIn().data.next_step : "Sign in again in the client (OAuth)." });
-        const next = toolNextStep(e.data?.code, o.side);
+        if (e.exit === EXIT.login) throw new CliError(e.message, e.exit, { ...e.data, next_step: o.side === "local" ? signInStep(e.data?.code, Boolean(ctx?.link)) : "Sign in again in the client (OAuth)." });
+        const next = toolNextStep(e.data?.code, o.side, a);
         if (next) throw new CliError(e.message, e.exit, { ...e.data, next_step: next });
       }
       throw e;
@@ -39674,10 +40009,14 @@ function toolHandlers(mk, o) {
     whoami: h(async (ctx) => {
       const api = await ctx.api();
       if (api.auth.kind === "none") {
+        await sandboxState(ctx).catch(() => null);
+        const s3 = ctx.sandbox;
+        if (!s3 && ctx.link?.claimed) return { signed_in: false, sandbox: { status: "claimed", project_id: ctx.link.project_id }, next_step: signInStep("sandbox.claimed", true) };
+        const c = s3 && ctx.sandboxApi() ? await claimPart(ctx, ctx.sandboxApi(), s3) : null;
         return {
           signed_in: false,
-          sandbox: ctx.sandbox ? { id: ctx.sandbox.id, url: ctx.sandbox.url, expires_at: ctx.sandbox.expires_at } : null,
-          next_step: "Call login and give the user its link; a folder can also be deployed before sign-in (deploy)."
+          sandbox: s3 ? { id: s3.id, url: s3.url, expires_at: s3.expires_at, ...c?.data } : null,
+          next_step: c ? c.say : ctx.link ? signInStep("auth.required", true) : "Call login and give the user its link; a folder can also be deployed before sign-in (deploy)."
         };
       }
       const me2 = (await api.request("GET", "/v1/me")).data;
@@ -39693,9 +40032,11 @@ function toolHandlers(mk, o) {
     list_projects: h(async (ctx) => ({ projects: await listProjects(await signedIn(ctx)) })),
     project_status: h(async (ctx, a) => {
       const { project: project3, o: o2 } = await target2(ctx, a);
-      if (a.response_format === "detailed") return { project: project3, ...o2 };
+      const stop = stopped(o2), all = stop ? { stopped: stop.reason, next_step: stop.say } : {};
+      if (a.response_format === "detailed") return { project: project3, ...o2, ...all };
       return {
         project: { id: o2.id, slug: o2.slug, url: o2.url, plan: project3.plan },
+        ...all,
         environments: o2.environments.map((e) => e.name),
         services: o2.services.map((s3) => ({
           name: s3.name,
@@ -39746,12 +40087,16 @@ function toolHandlers(mk, o) {
       if ([a.folder !== void 0, !!a.repo, !!a.template, !!a.redeploy].filter(Boolean).length > 1) throw new CliError("give one source: folder, repo, template or redeploy", EXIT.usage, { code: "deploy.one_source" });
       if (a.redeploy) {
         const { api, svc, o: o2 } = await svcTarget(ctx, a);
-        if (!svc.live_deployment_id) throw new CliError(`service ${svc.name} has no live deployment`, EXIT.error, { code: "deployment.none", next_step: "Deploy it first." });
-        const live = (await api.request("GET", `/v1/deployments/${svc.live_deployment_id}`)).data;
-        const body = live.build_id ? { build_id: live.build_id } : live.image_repo && live.image_digest ? { image: `${live.image_repo}@${live.image_digest}` } : null;
-        if (!body) throw new CliError("the live deployment has neither a build nor an image to deploy again", EXIT.error, { code: "deployment.not_redeployable" });
-        const d = (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body })).data;
-        return { deployment_id: d.id, redeploy_of: live.id, service: svc.name, url: svc.urls[0] ?? o2.url, next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
+        const r = await redeployService(api, svc, "mcp");
+        return {
+          deployment_id: r.deployment_id,
+          ...r.rebuild ? { build_id: r.build_id } : {},
+          redeploy_of: r.redeploy_of,
+          service: svc.name,
+          url: serviceUrl(svc, o2.url),
+          ...r.from === "last_attempt" ? { note: `Nothing was live yet: ${r.rebuild ? "the last code is built again" : "the last attempt starts again"}.` } : {},
+          next_step: "Call deployment_status with deployment_id and wait_seconds 50."
+        };
       }
       if (a.template) {
         const { project: project3, api } = await currentProject(ctx, await signedIn(ctx), a.project);
@@ -39765,7 +40110,7 @@ function toolHandlers(mk, o) {
       if (a.repo) {
         const { api, svc, o: o2 } = await svcTarget(ctx, a);
         const b2 = (await api.request("POST", `/v1/services/${svc.id}/builds`, { body: { source: "git", deploy: true, ...a.ref ? { ref: a.ref } : {} } })).data;
-        return { deployment_id: b2.deployment_id, build_id: b2.id, service: svc.name, url: svc.urls[0] ?? o2.url, next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
+        return { deployment_id: b2.deployment_id, build_id: b2.id, service: svc.name, url: serviceUrl(svc, o2.url), next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
       }
       if (!o.deployFolder) {
         throw new CliError("the remote server cannot see local files: deploy a repository or a template", EXIT.usage, {
@@ -39794,9 +40139,11 @@ function toolHandlers(mk, o) {
         ctx,
         a.wait_seconds,
         async () => (await api.request("GET", `/v1/deployments/${encodeURIComponent(a.deployment_id)}`)).data,
-        (x) => UNDERWAY.includes(x.status)
+        (x) => UNDERWAY.includes(x.status) && !notReachable(x)
       );
-      return deploymentView(d, a.response_format === "detailed");
+      const claim3 = d.status === "live" && api.auth.kind === "sandbox" && ctx.sandbox ? await claimPart(ctx, api, ctx.sandbox) : null;
+      const answer = d.status === "live" && api.auth.kind !== "sandbox" ? await answerOf(ctx, api, d) : null;
+      return { ...deploymentView(d, a.response_format === "detailed"), ...answer ? { first_answer: answer, ...answer.status !== 404 ? { next_step: answer.fix } : {} } : {}, ...claim3 ? { url: ctx.sandbox.url, ...claim3.data, next_step: claim3.say } : {} };
     }),
     logs: h(async (ctx, a) => {
       const limit = a.limit ?? 100;
@@ -40266,7 +40613,7 @@ async function scopePath2(ctx, a) {
     return { api, path: `/v1/environments/${e.id}/variables`, name: e.name };
   }
   if (scope === "project") return { api, path: `/v1/projects/${project3.id}/variables`, name: project3.slug };
-  const s3 = pickService(o, a.service, ctx.link?.service_id);
+  const s3 = pickService(o, a.service, ctx.link?.service_id, 'Before the first deployment use scope "project": every service of the project gets the variable.');
   return { api, path: `/v1/services/${s3.id}/variables`, name: s3.name };
 }
 
@@ -40282,19 +40629,19 @@ function inside(ctx, folder) {
 }
 async function deployFolder(ctx, a) {
   const s3 = await startDeploy(ctx, { dir: inside(ctx, a.folder), project: a.project, service: a.service, env: a.environment });
-  const out = { deployment_id: s3.r.deployment_id, build_id: s3.r.build_id, ...s3.r.upload ? { files: s3.r.upload.files } : {}, ...s3.extra, next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
+  const out = { deployment_id: s3.r.deployment_id, build_id: s3.r.build_id, ...s3.r.upload ? { files: s3.r.upload.files } : {}, ...s3.r.variables_not_set ? { variables_not_set: s3.r.variables_not_set } : {}, ...s3.extra, next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
   const sb = s3.extra.sandbox;
   if (sb?.id) {
-    const c = (await s3.api.request("POST", `/v1/sandbox/deployments/${sb.id}/claim`)).data;
-    out.claim_url = c.claim_url;
-    out.next_step = "Nobody else can see the app: give the user claim_url to keep it (it lives an hour without). Meanwhile call deployment_status with wait_seconds 50.";
+    const c = await claimPart(ctx, s3.api, sb);
+    Object.assign(out, c.data, { next_step: `${c.say} Meanwhile call deployment_status with deployment_id and wait_seconds 50; when the app is live, it returns claim_url again, a new one if this has expired.` });
   }
+  if (s3.r.variables_not_set) out.next_step += ` The page is built without the variables in variables_not_set: ask the user for their values, ${sb?.id ? `put them in figala.toml under ${envTable(s3.extra.service?.name)}` : "set them with set_env"}, and deploy again.`;
   return out;
 }
 function readFile(ctx, path) {
   const file = inside(ctx, path);
   try {
-    return { name: basename4(file), bytes: new Uint8Array(readFileSync10(file)) };
+    return { name: basename5(file), bytes: new Uint8Array(readFileSync11(file)) };
   } catch {
     throw new CliError(`cannot read ${path}`, EXIT.usage, { code: "mcp.no_such_file", next_step: "Pass a file relative to the working folder." });
   }
@@ -40309,7 +40656,7 @@ async function localServer(mk, version2) {
   return buildServer({ where: "local", version: version2, handlers: localHandlers(mk), agency: agency2 });
 }
 function localHandlers(mk) {
-  const shared = toolHandlers(mk, { side: "local", deployFolder, readConfig: (ctx, a) => readFileSync10(resolve10(inside(ctx, a.folder), "figala.toml"), "utf8"), readFile });
+  const shared = toolHandlers(mk, { side: "local", deployFolder, readConfig: (ctx, a) => readFileSync11(resolve10(inside(ctx, a.folder), "figala.toml"), "utf8"), readFile });
   return {
     ...shared,
     login: async () => {
@@ -40342,35 +40689,35 @@ function runMcp(opts, version2) {
 }
 
 // src/commands/project.ts
-import { existsSync as existsSync10, readFileSync as readFileSync11, statSync as statSync3, writeFileSync as writeFileSync6 } from "node:fs";
-import { basename as basename5, dirname as dirname3, join as join9, resolve as resolve11 } from "node:path";
+import { existsSync as existsSync10, readFileSync as readFileSync12, statSync as statSync3, writeFileSync as writeFileSync6 } from "node:fs";
+import { basename as basename6, dirname as dirname3, join as join10, resolve as resolve11 } from "node:path";
 function fromCompose(ctx, from, project3) {
   const typed = from ? [ctx.options.cwd ?? process.cwd(), ctx.root].map((d) => resolve11(d, from)) : [];
-  const file = from ? typed.find((f2) => existsSync10(f2)) ?? typed[0] : COMPOSE_FILES.map((f2) => join9(ctx.root, f2)).find((f2) => existsSync10(f2));
+  const file = from ? typed.find((f2) => existsSync10(f2)) ?? typed[0] : COMPOSE_FILES.map((f2) => join10(ctx.root, f2)).find((f2) => existsSync10(f2));
   if (!file) return null;
   const refuse = (message, next_step) => new CliError(message, EXIT.usage, { code: "init.compose_invalid", path: file, next_step });
   if (!existsSync10(file) || !statSync3(file).isFile()) throw refuse(`no such file: ${from}`, "Pass the path of a Docker Compose file, relative to this folder.");
   if (dirname3(file) !== resolve11(ctx.root)) ctx.out.info("The paths in the Compose file are relative to its own folder: check `root` and `dockerfile` in figala.toml.");
   try {
     if (statSync3(file).size > COMPOSE_MAX) throw new ComposeError(`the file is larger than ${COMPOSE_MAX / 1024} KiB`);
-    const compose = composeToFigala(readFileSync11(file, "utf8"), { project: project3 });
+    const compose = composeToFigala(readFileSync12(file, "utf8"), { project: project3 });
     if (from || compose.web) return { file, compose };
-    ctx.out.info(`${basename5(file)} has only supporting services, so figala.toml describes the folder. To convert it anyway: figala init --from ${basename5(file)}`);
+    ctx.out.info(`${basename6(file)} has only supporting services, so figala.toml describes the folder. To convert it anyway: figala init --from ${basename6(file)}`);
     return null;
   } catch (e) {
     if (!(e instanceof ComposeError)) throw e;
-    if (from) throw refuse(`${basename5(file)}: ${e.message}`, "Fix the Compose file, or run `figala init` without --from.");
-    ctx.out.info(`${basename5(file)} was not used: ${e.message}`);
+    if (from) throw refuse(`${basename6(file)}: ${e.message}`, "Fix the Compose file, or run `figala init` without --from.");
+    ctx.out.info(`${basename6(file)} was not used: ${e.message}`);
     return null;
   }
 }
 async function init(ctx, flags) {
-  const file = join9(ctx.root, "figala.toml");
+  const file = join10(ctx.root, "figala.toml");
   if (existsSync10(file) && !flags.force) {
     throw new CliError("figala.toml already exists", EXIT.usage, { code: "init.exists", path: file, next_step: "Edit it, or pass --force to write it again." });
   }
   const d = detectProject(ctx.root);
-  const names = [d.packageName, basename5(ctx.root)].filter((n) => Boolean(n));
+  const names = [d.packageName, basename6(ctx.root)].filter((n) => Boolean(n));
   const name = flags.name ?? names.map(suggestProjectName).find(Boolean);
   if (!name) throw new UsageError(`cannot derive a project name from ${ctx.root}: ${names.map((n) => `"${n}" ${projectNameProblems(n).join(", ") || "is not usable"}`).join("; ")}. Pass --name <name>.`);
   const problems = projectNameProblems(name);
@@ -40392,7 +40739,7 @@ async function init(ctx, flags) {
         next_step: `Read the notes and check figala.toml, then \`figala deploy\`.${later.length ? " After it, set the variables in set_after, then `figala redeploy`." : ""}`
       },
       [
-        `Wrote ${file} from ${basename5(c.file)}.`,
+        `Wrote ${file} from ${basename6(c.file)}.`,
         ...notes.map((n) => `${n.level === "warning" ? "! " : "  "}${n.service ? `${n.service}: ` : ""}${n.message}`),
         ...later.length ? ["Set after the first deploy:", ...later.map((l) => `  ${l}`)] : [],
         "Next: figala deploy"
@@ -40468,6 +40815,7 @@ async function projects(ctx, args = [], flags = { yes: false }) {
 async function status(ctx, flags) {
   const api0 = await ctx.api();
   if (api0.auth.kind === "none" || api0.auth.kind === "sandbox") {
+    if (!ctx.sandbox && api0.auth.kind === "none" && ctx.link) throw ctx.link.claimed ? claimedError() : needLogin();
     if (!ctx.sandbox && api0.auth.kind === "none") throw new CliError(
       "not signed in, and no deployment in this folder",
       EXIT.login,
@@ -40479,16 +40827,18 @@ async function status(ctx, flags) {
       const o2 = await overview(ctx.sandboxApi(), ctx.sandbox.project_id).catch(() => null);
       if (o2) out.services = o2.services.map(svcView);
       out.next_step = "Nobody can see the app until it is claimed: `figala claim` gives the link for the user.";
-    } else if (s3.status === "claimed") out.next_step = "Sign in to continue: `figala login`.";
-    ctx.out.result(out, `Before sign-in: ${s3.status}${ctx.sandbox ? `, ${ctx.sandbox.url}, until ${ctx.sandbox.expires_at}` : ""}`);
+    } else if (s3.status === "claimed") out.next_step = claimedError().data.next_step;
+    const text3 = `Before sign-in: ${s3.status}${ctx.sandbox ? `, ${ctx.sandbox.url}, until ${ctx.sandbox.expires_at}` : ""}`;
+    if (s3.status === "claimed") linkClaimed(ctx, s3.projectId);
+    ctx.out.result(out, text3);
     return EXIT.ok;
   }
   const { project: project3, api } = await currentProject(ctx, api0, flags.project);
   const o = await overview(api, project3.id);
-  const services2 = o.services.map(svcView);
-  const lines = [`${o.slug}  ${project3.plan}  ${o.url}`, ...services2.map((s3) => `  ${s3.name.padEnd(16)} ${String(s3.last_deployment?.status ?? "never deployed").padEnd(12)} ${s3.urls[0] ?? ""}${s3.last_deployment?.failure ? `
+  const services2 = o.services.map(svcView), stop = stopped(o);
+  const lines = [`${o.slug}  ${project3.plan}  ${o.url}`, ...stop ? [stop.say] : [], ...services2.map((s3) => `  ${s3.name.padEnd(16)} ${String(s3.last_deployment?.status ?? "never deployed").padEnd(12)} ${s3.urls[0] ?? ""}${s3.last_deployment?.failure ? `
     ${s3.last_deployment.failure.code}: ${s3.last_deployment.failure.message ?? ""}` : ""}`)];
-  ctx.out.result({ project: { id: o.id, slug: o.slug, plan: project3.plan, status: project3.status, url: o.url }, services: services2, environments: o.environments }, lines.join("\n"));
+  ctx.out.result({ project: { id: o.id, slug: o.slug, plan: project3.plan, status: o.status ?? project3.status, url: o.url }, ...stop ? { stopped: stop.reason, next_step: stop.say } : {}, services: services2, environments: o.environments }, lines.join("\n"));
   return EXIT.ok;
 }
 var svcView = (s3) => ({
@@ -40563,12 +40913,9 @@ async function deployments(ctx, flags) {
 }
 async function redeploy(ctx, flags) {
   const { api, o, svc } = await serviceTarget(ctx, flags);
-  if (!svc.live_deployment_id) throw new CliError(`service ${svc.name} has no live deployment`, EXIT.error, { code: "deployment.none", next_step: "Deploy first: `figala deploy`." });
-  const live = (await api.request("GET", `/v1/deployments/${svc.live_deployment_id}`)).data;
-  const body = live.build_id ? { build_id: live.build_id } : live.image_repo && live.image_digest ? { image: `${live.image_repo}@${live.image_digest}` } : null;
-  if (!body) throw new CliError("the live deployment has neither a build nor an image to deploy again", EXIT.error, { code: "deployment.not_redeployable" });
-  const d = (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body })).data;
-  return finish(ctx, api, { build_id: live.build_id ?? null, deployment_id: d.id }, flags, { service: { id: svc.id, name: svc.name }, url: svc.urls[0] ?? o.url, redeploy_of: live.id });
+  const r = await redeployService(api, svc, "cli");
+  if (r.from === "last_attempt") ctx.out.info(`${svc.name} has no live version yet: ${r.rebuild ? "building the last code again" : "starting the last attempt again"}`);
+  return finish(ctx, api, { build_id: r.build_id, deployment_id: r.deployment_id }, flags, { service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), redeploy_of: r.redeploy_of });
 }
 async function rollback(ctx, id, flags) {
   const { api, o, svc } = await serviceTarget(ctx, flags);
@@ -40586,7 +40933,7 @@ async function rollback(ctx, id, flags) {
     api,
     { build_id: r.data.build_id ?? null, deployment_id: r.data.id },
     flags,
-    { service: { id: svc.id, name: svc.name }, url: svc.urls[0] ?? o.url, rollback_of: targetId, migration_between: !!r.body?.migration_between }
+    { service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), rollback_of: targetId, migration_between: !!r.body?.migration_between }
   );
 }
 async function restart(ctx, flags) {
@@ -40659,17 +41006,8 @@ async function services(ctx, args, flags) {
 }
 
 // src/commands/source.ts
-import { readdirSync as readdirSync2 } from "node:fs";
-async function gitConnect(ctx, repo, flags) {
-  if (!repo || !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repo)) throw new UsageError("usage: figala git connect <owner/repo> [--branch <branch>]");
-  const { api, svc } = await serviceTarget(ctx, flags);
-  const r = (await api.request("PUT", `/v1/services/${svc.id}/source`, { body: { provider: "github", repo, ...flags.branch ? { branch: flags.branch } : {} } })).data;
-  ctx.out.result(
-    { service: { id: svc.id, name: svc.name }, ...r, next_step: `Push to ${r.branch} to deploy; follow it with \`figala status\`.` },
-    `${svc.name} is connected to ${r.repo} (${r.branch}): a push deploys.`
-  );
-  return EXIT.ok;
-}
+import { readdirSync as readdirSync2, readFileSync as readFileSync13 } from "node:fs";
+import { join as join11 } from "node:path";
 function emptyFolder(root) {
   try {
     return readdirSync2(root).every((n) => n === ".figala" || n === ".git" || n === ".DS_Store");
@@ -40677,33 +41015,90 @@ function emptyFolder(root) {
     return false;
   }
 }
-async function templateProject(ctx, id, flags) {
+async function ensureProject(ctx, flag, o) {
   const api = await signedIn(ctx);
-  const fromToml = flags.project || ctx.link ? null : tomlProject(ctx.root);
-  const key = flags.project ?? ctx.link?.project_id ?? fromToml;
+  const fromToml = flag || ctx.link ? null : tomlProject(ctx.root);
+  const key = flag ?? ctx.link?.project_id ?? fromToml;
   if (key) {
     const found = await locateProject(api, key);
-    if (found) return { ...found, created: false, linked: !flags.project };
-    if (projectNameProblems(key).length) throw new CliError(`no project ${key} in your organizations`, EXIT.error, { code: "project.not_found", next_step: "List them with `figala projects`, or choose the organization with --org." });
+    if (found) return { ...found, created: false, linked: !flag };
+    if (flag && !o.createNamed || projectNameProblems(key).length) throw new CliError(`no project ${key} in your organizations`, EXIT.error, { code: "project.not_found", next_step: "List them with `figala projects`, or choose the organization with --org." });
   }
-  const list3 = (await api.request("GET", "/v1/templates", { noOrg: true })).data ?? [];
-  const t3 = list3.find((x) => x.id === id);
-  if (!t3) throw new CliError(`no template ${id}`, EXIT.error, { code: "template.not_found", next_step: "List them with `figala templates`." });
-  if (t3.deploy === "repository" && !flags.repo) throw new CliError(`template ${id} creates a GitHub repository: give its name`, EXIT.usage, { code: "template.repo_name_required", next_step: `Run \`figala templates deploy ${id} --repo <name>\`.` });
+  await o.check(api);
   const plan = await defaultPlan(api);
-  const base = key ?? suggestProjectName(flags.repo ?? id) ?? `app-${suffix()}`;
+  const base = key ?? suggestProjectName(o.base) ?? `app-${suffix()}`;
+  let refused = false;
   for (let i = 0; ; i++) {
-    const slug = i ? `${base.slice(0, 19).replace(/-+$/, "")}-${suffix()}` : base;
+    const slug = refused ? `app-${suffix()}` : i ? `${base.slice(0, 19).replace(/-+$/, "")}-${suffix()}` : base;
     try {
-      const p2 = (await api.request("POST", "/v1/projects", { body: { name: key ?? id, slug, plan } })).data;
-      const linked = !!fromToml || emptyFolder(ctx.root);
+      const p2 = (await api.request("POST", "/v1/projects", { body: { name: refused ? slug : key ?? o.name, slug, plan } })).data;
+      const linked = !!fromToml || o.link();
       if (linked) writeLink(ctx.root, { project_id: p2.id, ...api.auth.org ? { org_id: api.auth.org } : {}, api: ctx.apiBase });
       ctx.out.info(`created project ${p2.slug ?? slug} (${p2.plan ?? plan})`);
       return { project: { ...p2, slug: p2.slug ?? slug }, api, created: true, linked };
     } catch (e) {
       if (key || i >= 3 || !(e instanceof CliError) || e.data?.code !== "project.name_taken" && e.data?.code !== "project.name_invalid") throw e;
+      refused = e.data?.code === "project.name_invalid";
     }
   }
+}
+var namesProject = (e, made, again) => e instanceof CliError ? new CliError(e.message, e.exit, { ...e.data, ...made, next_step: typeof e.data?.next_step === "string" ? `${e.data.next_step} ${again}` : again }) : e;
+function cloneOf(root, repo) {
+  try {
+    return readFileSync13(join11(root, ".git", "config"), "utf8").split("\n").some((l) => /^\s*url\s*=/.test(l) && l.trim().replace(/\.git$/, "").toLowerCase().match(/github\.com[:/](.+)$/)?.[1] === repo.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+async function gitConnect(ctx, repo, flags) {
+  if (!repo || !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repo)) throw new UsageError("usage: figala git connect <owner/repo> [--branch <branch>] [--no-deploy]");
+  const name = repo.slice(repo.indexOf("/") + 1), branch = flags.branch ? { branch: flags.branch } : {};
+  const { project: project3, api, created, linked } = await ensureProject(ctx, flags.project, {
+    name,
+    base: name,
+    createNamed: false,
+    link: () => emptyFolder(ctx.root) || cloneOf(ctx.root, repo),
+    // Without access to the repository a new project would stay empty: the link comes first.
+    check: async (a) => {
+      const org = a.auth.org ?? (await a.request("GET", "/v1/me", { noOrg: true })).data?.organization?.id;
+      const list3 = org ? await a.request("GET", `/v1/orgs/${org}/repositories`).then((r2) => r2.data).catch(() => null) : null;
+      if (list3 && !list3.repositories.some((x) => x.full_name.toLowerCase() === repo.toLowerCase()) && list3.installations.every((i) => i.reachable)) throw new CliError(`Figala cannot see ${repo} yet`, EXIT.error, {
+        code: "source.repo_not_found",
+        github_connect_url: list3.github_connect_url,
+        next_step: "Open github_connect_url and pick the repository, then run the same command again."
+      });
+    }
+  });
+  const at2 = linked ? "" : ` --project ${project3.slug}`, made = created ? { created_project: { id: project3.id, slug: project3.slug } } : {};
+  const o = created ? null : await overview(api, project3.id);
+  if (!o?.services.length) {
+    if (flags.service) throw new CliError(`no service ${flags.service} in project ${project3.slug}`, EXIT.usage, { code: "service.not_found", next_step: "Leave out --service: the repository's service is created with it." });
+    if (flags.noDeploy) throw new CliError(`project ${project3.slug} has no service to connect`, EXIT.usage, { code: "service.not_found", ...made, next_step: `Leave out --no-deploy: \`figala git connect ${repo}${at2}\` creates the service from the repository and builds it.` });
+    const r2 = await api.request("POST", `/v1/projects/${project3.id}/repository`, { body: { repository: repo, ...branch } }).then((x) => x.data, (e) => {
+      throw created ? namesProject(e, made, `Then run \`figala git connect ${repo}${at2}\` again.`) : e;
+    });
+    ctx.out.result(
+      { ...r2, ...made, next_step: `The first build runs: \`figala status${at2}\` shows when it is live. After that a push to ${r2.branch} deploys.` },
+      `${project3.slug} is connected to ${r2.repository} (${r2.branch}); the first build runs. Follow it: figala status${at2}`
+    );
+    return EXIT.ok;
+  }
+  const svc = pickService(o, flags.service, ctx.link?.service_id);
+  const r = (await api.request("PUT", `/v1/services/${svc.id}/source`, { body: { provider: "github", repo, ...branch } })).data;
+  const done = { service: { id: svc.id, name: svc.name }, ...r };
+  if (flags.noDeploy) {
+    ctx.out.result({ ...done, next_step: `Push to ${r.branch} to deploy; follow it with \`figala status${at2}\`.` }, `${svc.name} is connected to ${r.repo} (${r.branch}): a push deploys.`);
+    return EXIT.ok;
+  }
+  const b2 = await api.request("POST", `/v1/services/${svc.id}/builds`, { body: { source: "git", deploy: true } }).then((x) => x.data, (e) => {
+    const message = `${svc.name} is connected to ${r.repo}, but the build did not start: ${e.message}`;
+    throw e instanceof CliError ? new CliError(message, e.exit, { ...e.data, message, connected: done }) : e;
+  });
+  ctx.out.result(
+    { ...done, build_id: b2.id, ...b2.deployment_id ? { deployment_id: b2.deployment_id } : {}, next_step: `The build runs: \`figala status${at2}\` shows when it is live. After that a push to ${r.branch} deploys.` },
+    `${svc.name} is connected to ${r.repo} (${r.branch}); building it now. Follow it: figala status${at2}`
+  );
+  return EXIT.ok;
 }
 var suffix = () => Math.random().toString(36).slice(2, 6).padEnd(4, "0");
 async function templates2(ctx, sub, args, flags) {
@@ -40716,26 +41111,33 @@ async function templates2(ctx, sub, args, flags) {
   if (sub !== "deploy") throw new UsageError("usage: figala templates [list | deploy <id> [--repo <name>]]");
   const id = args[0];
   if (!id) throw new UsageError("usage: figala templates deploy <id> [--repo <new repository name>] [--owner <account>] [--public] (repository templates need --repo)");
-  const { project: project3, api, created, linked } = await templateProject(ctx, id, flags);
+  const { project: project3, api, created, linked } = await ensureProject(ctx, flags.project, {
+    name: id,
+    base: flags.repo ?? id,
+    createNamed: true,
+    link: () => emptyFolder(ctx.root),
+    // Nothing is created for a template that cannot deploy: an unknown id, or a repository template without its name.
+    check: async (a) => {
+      const t3 = ((await a.request("GET", "/v1/templates", { noOrg: true })).data ?? []).find((x) => x.id === id);
+      if (!t3) throw new CliError(`no template ${id}`, EXIT.error, { code: "template.not_found", next_step: "List them with `figala templates`." });
+      if (t3.deploy === "repository" && !flags.repo) throw new CliError(`template ${id} creates a GitHub repository: give its name`, EXIT.usage, { code: "template.repo_name_required", next_step: `Run \`figala templates deploy ${id} --repo <name>\`.` });
+    }
+  });
   const at2 = linked ? "" : ` --project ${project3.slug}`;
   const made = created ? { created_project: { id: project3.id, slug: project3.slug } } : {};
   const send = async (body) => {
     try {
       return (await api.request("POST", `/v1/templates/${encodeURIComponent(id)}/deploy`, { body: { project_id: project3.id, ...body } })).data;
     } catch (e) {
-      if (created && e instanceof CliError) {
-        const again = `Then run \`figala templates deploy ${id}${flags.repo ? ` --repo ${flags.repo}` : ""}${at2}\` again.`;
-        throw new CliError(e.message, e.exit, { ...e.data, ...made, next_step: typeof e.data?.next_step === "string" ? `${e.data.next_step} ${again}` : again });
-      }
-      throw e;
+      throw created ? namesProject(e, made, `Then run \`figala templates deploy ${id}${flags.repo ? ` --repo ${flags.repo}` : ""}${at2}\` again.`) : e;
     }
   };
   if (!flags.repo) {
     const r2 = await send({});
     const n = r2.deployments?.length ?? 0;
     ctx.out.result(
-      { ...r2, ...made, next_step: n ? `The deployments are queued: \`figala status${at2}\` shows when they are live.` : "Nothing changed: the template is already in the project." },
-      [`Deployed template ${id} into ${project3.slug ?? project3.id}: ${n} deployment${n === 1 ? "" : "s"} queued.`, ...n ? [`Follow it: figala status${at2}`] : [], ...(r2.notes ?? []).map((x) => `Note: ${x}`)].join("\n")
+      { ...r2, ...made, next_step: n ? `The deployments are queued: \`figala status${at2}\` shows when they are live.` : `Nothing to deploy: the template is in the project already, and it is live or starting. \`figala status${at2}\` shows it.` },
+      [n ? `Deployed template ${id} into ${project3.slug ?? project3.id}: ${n} deployment${n === 1 ? "" : "s"} queued.` : `Nothing to deploy: template ${id} is in ${project3.slug ?? project3.id} already, and it is live or starting.`, ...n ? [`Follow it: figala status${at2}`] : [], ...(r2.notes ?? []).map((x) => `Note: ${x}`)].join("\n")
     );
     return EXIT.ok;
   }
@@ -40748,7 +41150,7 @@ async function templates2(ctx, sub, args, flags) {
 }
 
 // src/main.ts
-var VERSION = true ? "0.4.3" : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+var VERSION = true ? "0.4.4" : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 var GLOBAL = {
   json: { type: "boolean", desc: "JSON on stdout (the default for agents)" },
   api: { type: "string", desc: "API address (default https://api.figala.dev, or FIGALA_API_URL)" },
@@ -40936,7 +41338,7 @@ var COMMANDS = {
   },
   deployments: { summary: "The service's deployments, newest first", usage: "figala deployments [--service <s>]", options: { ...TARGET }, run: (ctx, v2) => deployments(ctx, target3(v2)) },
   redeploy: {
-    summary: "Deploy the live version again, without a build (new variables take effect)",
+    summary: "Deploy the live version again, without a build (new variables take effect); with nothing live yet, the last attempt",
     usage: "figala redeploy [--service <s>] [--no-wait]",
     options: { ...TARGET, ...WAIT },
     run: (ctx, v2) => redeploy(ctx, { ...target3(v2), ...wait(v2) })
@@ -41021,12 +41423,12 @@ var COMMANDS = {
     }, tail)
   },
   git: {
-    summary: "Connect the service to a GitHub repository: a push deploys",
-    usage: "figala git connect <owner/repo> [--branch <branch>]",
-    options: { ...TARGET, branch: { type: "string", desc: "the branch (default: the repository's default)" } },
+    summary: "Connect a GitHub repository and build it; after that a push deploys. Without a project it creates one",
+    usage: "figala git connect <owner/repo> [--branch <branch>] [--no-deploy]",
+    options: { ...TARGET, branch: { type: "string", desc: "the branch (default: the repository's default)" }, "no-deploy": { type: "boolean", desc: "only connect: the next push deploys" } },
     run: (ctx, v2, a) => {
-      if (a[0] !== "connect") throw new UsageError("usage: figala git connect <owner/repo> [--branch <branch>]");
-      return gitConnect(ctx, a[1], { ...target3(v2), branch: str2(v2.branch) });
+      if (a[0] !== "connect") throw new UsageError("usage: figala git connect <owner/repo> [--branch <branch>] [--no-deploy]");
+      return gitConnect(ctx, a[1], { ...target3(v2), branch: str2(v2.branch), noDeploy: !!v2["no-deploy"] });
     }
   },
   templates: {
