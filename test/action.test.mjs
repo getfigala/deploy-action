@@ -20,7 +20,7 @@ writeFileSync(${JSON.stringify(join(dir, "call.json"))}, JSON.stringify({ args: 
 console.error("uploading…"); process.stdout.write(${JSON.stringify(typeof answer === "string" ? answer : JSON.stringify(answer))}); process.exitCode = ${exit};`);
   for (const f of ["out", "summary"]) writeFileSync(join(dir, f), "");
   const env = { PATH: process.env.PATH, GITHUB_WORKSPACE: "/work", GITHUB_OUTPUT: join(dir, "out"), GITHUB_STEP_SUMMARY: join(dir, "summary"), RUNNER_TEMP: dir };
-  for (const [k, v] of Object.entries({ token: "fgl_test", project: "my-app", directory: ".", environment: "production", timeout: "900", ...inputs })) env[`INPUT_${k.toUpperCase()}`] = v;
+  for (const [k, v] of Object.entries({ token: "fgl_test", project: "my-app", directory: ".", environment: "production", timeout: "2400", ...inputs })) env[`INPUT_${k.toUpperCase()}`] = v;
   const r = spawnSync(process.execPath, [join(dir, "index.mjs")], { env, encoding: "utf8" });
   const out = Object.fromEntries([...readFileSync(join(dir, "out"), "utf8").matchAll(/^(.+?)<<(end-.+)\n([\s\S]*?)\n\2$/gm)].map((m) => [m[1], m[3]]));
   let call = null;
@@ -33,7 +33,7 @@ test("a live deployment: outputs, summary, exit code 0", () => {
   assert.equal(r.code, 0);
   assert.deepEqual(r.out, { "deployment-id": "D1", url: "https://my-app.figala.app", status: "live" });
   assert.match(r.summary, /Deployed to Figala/);
-  assert.deepEqual(r.call.args, ["deploy", resolve("/work"), "--project=my-app", "--timeout=900", "--json"]);
+  assert.deepEqual(r.call.args, ["deploy", resolve("/work"), "--project=my-app", "--timeout=2400", "--json"]);
 });
 
 test("the token goes to the CLI as FIGALA_TOKEN only, and is masked", () => {

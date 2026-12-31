@@ -25,7 +25,7 @@ inputs:
   timeout:
     description: Seconds to wait until the new version is live.
     required: false
-    default: "900"
+    default: "2400"
 outputs:
   url:
     description: The address of the deployed service. Empty for a service without a web address.

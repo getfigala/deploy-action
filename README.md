@@ -49,7 +49,7 @@ workflow makes the files, or when you deploy one folder of a larger repository.
 | `directory` | `.` | The folder to deploy, relative to the workspace. |
 | `service` | the primary one | The service to deploy to, for a project with more than one. |
 | `environment` | `production` | The environment to deploy to. |
-| `timeout` | `900` | Seconds to wait until the new version is live. The deployment itself goes on after that. |
+| `timeout` | `2400` | Seconds to wait until the new version is live. The deployment itself goes on after that. |
 
 ## Outputs
 

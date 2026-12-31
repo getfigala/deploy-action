@@ -64,7 +64,7 @@ async function main() {
       "Create an API token with the Deploy permission in the Figala dashboard, save it as a repository secret, and pass it: token: ${{ secrets.FIGALA_TOKEN }}. Workflows started by a pull request from a fork do not get secrets.");
   }
   if (!project) return fail("project.missing", "The project input is empty.", "Give the project's short name, for example: project: my-app");
-  const timeout = input("timeout") || "900";
+  const timeout = input("timeout") || "2400";
   if (!/^[1-9]\d*$/.test(timeout)) return fail("timeout.invalid", `The timeout input is not a whole number of seconds: ${timeout}`);
 
   const environment = input("environment") || "production";
