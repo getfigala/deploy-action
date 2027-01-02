@@ -2017,28 +2017,28 @@ var require_stringifyString = __commonJS({
       return true;
     }
     function doubleQuotedString(value, ctx) {
-      const json = JSON.stringify(value);
+      const json2 = JSON.stringify(value);
       if (ctx.options.doubleQuotedAsJSON)
-        return json;
+        return json2;
       const { implicitKey } = ctx;
       const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
       const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
       let str3 = "";
       let start = 0;
-      for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
-        if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n") {
-          str3 += json.slice(start, i) + "\\ ";
+      for (let i = 0, ch = json2[i]; ch; ch = json2[++i]) {
+        if (ch === " " && json2[i + 1] === "\\" && json2[i + 2] === "n") {
+          str3 += json2.slice(start, i) + "\\ ";
           i += 1;
           start = i;
           ch = "\\";
         }
         if (ch === "\\")
-          switch (json[i + 1]) {
+          switch (json2[i + 1]) {
             case "u":
               {
-                str3 += json.slice(start, i);
-                const code = json.substr(i + 2, 4);
-                switch (code) {
+                str3 += json2.slice(start, i);
+                const code2 = json2.substr(i + 2, 4);
+                switch (code2) {
                   case "0000":
                     str3 += "\\0";
                     break;
@@ -2064,26 +2064,26 @@ var require_stringifyString = __commonJS({
                     str3 += "\\P";
                     break;
                   default:
-                    if (code.substr(0, 2) === "00")
-                      str3 += "\\x" + code.substr(2);
+                    if (code2.substr(0, 2) === "00")
+                      str3 += "\\x" + code2.substr(2);
                     else
-                      str3 += json.substr(i, 6);
+                      str3 += json2.substr(i, 6);
                 }
                 i += 5;
                 start = i + 1;
               }
               break;
             case "n":
-              if (implicitKey || json[i + 2] === '"' || json.length < minMultiLineLength) {
+              if (implicitKey || json2[i + 2] === '"' || json2.length < minMultiLineLength) {
                 i += 1;
               } else {
-                str3 += json.slice(start, i) + "\n\n";
-                while (json[i + 2] === "\\" && json[i + 3] === "n" && json[i + 4] !== '"') {
+                str3 += json2.slice(start, i) + "\n\n";
+                while (json2[i + 2] === "\\" && json2[i + 3] === "n" && json2[i + 4] !== '"') {
                   str3 += "\n";
                   i += 2;
                 }
                 str3 += indent;
-                if (json[i + 2] === " ")
+                if (json2[i + 2] === " ")
                   str3 += "\\";
                 i += 1;
                 start = i + 1;
@@ -2093,7 +2093,7 @@ var require_stringifyString = __commonJS({
               i += 1;
           }
       }
-      str3 = start ? str3 + json.slice(start) : json;
+      str3 = start ? str3 + json2.slice(start) : json2;
       return implicitKey ? str3 : foldFlowLines.foldFlowLines(str3, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
     }
     function singleQuotedString(value, ctx) {
@@ -3980,9 +3980,9 @@ var require_timestamp = __commonJS({
         const match = str3.match(timestamp.test);
         if (!match)
           throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
-        const [, year, month, day2, hour, minute, second] = match.map(Number);
+        const [, year, month, day3, hour, minute, second] = match.map(Number);
         const millisec = match[7] ? Number((match[7] + "00").substr(1, 3)) : 0;
-        let date4 = Date.UTC(year, month - 1, day2, hour || 0, minute || 0, second || 0, millisec);
+        let date4 = Date.UTC(year, month - 1, day3, hour || 0, minute || 0, second || 0, millisec);
         const tz = match[8];
         if (tz && tz !== "Z") {
           let d = parseSexagesimal(tz, false);
@@ -4515,11 +4515,11 @@ var require_Document = __commonJS({
           throw new Error(`With a null YAML version, the { schema: Schema } option is required`);
       }
       // json & jsonArg are only used from toJSON()
-      toJS({ json, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
+      toJS({ json: json2, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
         const ctx = {
           anchors: /* @__PURE__ */ new Map(),
           doc: this,
-          keep: !json,
+          keep: !json2,
           mapAsMap: mapAsMap === true,
           mapKeyWarned: false,
           maxAliasCount: typeof maxAliasCount === "number" ? maxAliasCount : 100
@@ -4564,22 +4564,22 @@ var require_errors2 = __commonJS({
   "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code, message) {
+      constructor(name, pos, code2, message) {
         super();
         this.name = name;
-        this.code = code;
+        this.code = code2;
         this.message = message;
         this.pos = pos;
       }
     };
     var YAMLParseError = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLParseError", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLParseError", pos, code2, message);
       }
     };
     var YAMLWarning = class extends YAMLError {
-      constructor(pos, code, message) {
-        super("YAMLWarning", pos, code, message);
+      constructor(pos, code2, message) {
+        super("YAMLWarning", pos, code2, message);
       }
     };
     var prettifyError2 = (src, lc) => (error2) => {
@@ -5488,7 +5488,7 @@ var require_resolve_flow_scalar = __commonJS({
       const { offset, type, source, end } = scalar;
       let _type;
       let value;
-      const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
+      const _onError = (rel, code2, msg) => onError(offset + rel, code2, msg);
       switch (type) {
         case "scalar":
           _type = Scalar.Scalar.PLAIN;
@@ -5686,9 +5686,9 @@ var require_resolve_flow_scalar = __commonJS({
     function parseCharCode(source, offset, length, onError) {
       const cc = source.substr(offset, length);
       const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
-      const code = ok ? parseInt(cc, 16) : NaN;
+      const code2 = ok ? parseInt(cc, 16) : NaN;
       try {
-        return String.fromCodePoint(code);
+        return String.fromCodePoint(code2);
       } catch {
         const raw = source.substr(offset - 2, length + 2);
         onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
@@ -6010,12 +6010,12 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code, message, warning) => {
+        this.onError = (source, code2, message, warning) => {
           const pos = getErrorPos(source);
           if (warning)
-            this.warnings.push(new errors.YAMLWarning(pos, code, message));
+            this.warnings.push(new errors.YAMLWarning(pos, code2, message));
           else
-            this.errors.push(new errors.YAMLParseError(pos, code, message));
+            this.errors.push(new errors.YAMLParseError(pos, code2, message));
         };
         this.directives = new directives.Directives({ version: options.version || "1.2" });
         this.options = options;
@@ -6177,12 +6177,12 @@ var require_cst_scalar = __commonJS({
     var stringifyString = require_stringifyString();
     function resolveAsScalar(token, strict = true, onError) {
       if (token) {
-        const _onError = (pos, code, message) => {
+        const _onError = (pos, code2, message) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
-            onError(offset, code, message);
+            onError(offset, code2, message);
           else
-            throw new errors.YAMLParseError([offset, offset + 1], code, message);
+            throw new errors.YAMLParseError([offset, offset + 1], code2, message);
         };
         switch (token.type) {
           case "scalar":
@@ -8422,9 +8422,9 @@ function ensureFigalaDir(root) {
   if (!existsSync(gi2)) writeFileSync(gi2, "*\n");
 }
 var readLink = (root) => readJson(join(figalaDir(root), "project.json"));
-function writeLink(root, link2) {
+function writeLink(root, link3) {
   ensureFigalaDir(root);
-  writePrivateJson(join(figalaDir(root), "project.json"), link2);
+  writePrivateJson(join(figalaDir(root), "project.json"), link3);
 }
 var readSandbox = (root) => readJson(join(figalaDir(root), "sandbox.json"));
 function writeSandbox(root, s3) {
@@ -9433,7 +9433,7 @@ function makeCtx(o) {
   const base = apiBase(o.env, o.apiFlag);
   const root = projectRoot(o.cwd);
   const store = credentialStore(base, o.env);
-  const link2 = readLink(root);
+  const link3 = readLink(root);
   const sandbox = readSandbox(root);
   const f2 = o.fetch ?? fetch;
   const ua = `figala-cli/${o.version} (${process.platform}; node ${process.versions.node})`;
@@ -9446,7 +9446,7 @@ function makeCtx(o) {
     apiBase: base,
     store,
     root,
-    link: link2,
+    link: link3,
     sandbox,
     orgFlag: o.orgFlag,
     version: o.version,
@@ -9460,7 +9460,7 @@ function makeCtx(o) {
     })),
     async api() {
       if (cached2) return cached2;
-      const auth = await resolveAuth({ env: o.env, store, orgFlag: o.orgFlag, linkOrg: link2?.org_id, f: f2 });
+      const auth = await resolveAuth({ env: o.env, store, orgFlag: o.orgFlag, linkOrg: link3?.org_id, f: f2 });
       cached2 = await byOrgId(new Api({ base, auth, userAgent: ua, fetch: f2 }));
       return cached2;
     },
@@ -9513,7 +9513,7 @@ async function listProjects(api) {
   let cursor;
   for (let i = 0; i < 50; i++) {
     const r = await api.request("GET", "/v1/projects", { query: { limit: 100, cursor, include: "clients" } });
-    all.push(...(r.data ?? []).map(({ organization, client: client2, ...p2 }) => ({ ...p2, ...organization ? { organization } : {}, ...client2 ? { client: client2 } : {} })));
+    all.push(...(r.data ?? []).map(({ organization, client: client2, hint, ...p2 }) => ({ ...p2, ...hint ? { hint } : {}, ...organization ? { organization } : {}, ...client2 ? { client: client2 } : {} })));
     cursor = r.body?.next_cursor ?? void 0;
     if (!cursor) break;
   }
@@ -9523,6 +9523,12 @@ async function findProject(api, idOrSlug) {
   return (await listProjects(api)).find((p2) => p2.id === idOrSlug || p2.slug === idOrSlug) ?? null;
 }
 var overview = async (api, projectId) => (await api.request("GET", `/v1/projects/${projectId}`)).data;
+var utc = (iso) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
+function trouble(s3) {
+  if (s3.last_run?.status === "failed" && s3.last_run.message) return { what: `${s3.last_run.message} (${utc(s3.last_run.finished_at)})`, next: "The log of the service has the lines of that run; the next run starts on its schedule." };
+  const r = s3.last_restart;
+  return r && r.count_24h > 0 ? { what: `${r.message} (${utc(r.at)})`, next: r.fix } : null;
+}
 var STOPPED = {
   payment_overdue: "an invoice of the organization is still open. The user pays it on the Billing page of the dashboard; then the project starts again by itself.",
   plan_ended: "its paid period has ended. The user chooses a plan on the project's page in the dashboard, or moves it to the free plan there if it fits.",
@@ -9616,12 +9622,214 @@ async function confirm(ctx, o) {
 var serviceUrl = (svc, projectUrl) => svc.urls[0] ?? (svc.type === "worker" || svc.type === "cron" ? null : projectUrl);
 
 // src/commands/agency.ts
-import { existsSync as existsSync4, readFileSync as readFileSync4, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "node:fs";
 import { basename, resolve as resolve2 } from "node:path";
 
 // src/detect.ts
-import { existsSync as existsSync3, readFileSync as readFileSync3 } from "node:fs";
+import { existsSync as existsSync3, readFileSync as readFileSync4 } from "node:fs";
+import { join as join4 } from "node:path";
+
+// src/signs.ts
+import { readdirSync, readFileSync as readFileSync3, statSync } from "node:fs";
 import { join as join3 } from "node:path";
+
+// mcp/src/signs.ts
+var NO_SIGNS = { database: null, migration: null, migrates_at_start: null, sql_folder: null, health: null };
+var MIGRATES = /\bmigrat|\bmigral|\bdb[: _-]?push\b|\bdb:prepare\b|\balembic\s+upgrade\b|\bschema:update\b/i;
+var MIGRATE_NAME = /(?:^|[:._-])(?:migrat(?:e|ion|ions)|migral\w*|migracio\w*|migrar|migrer|migrieren)(?:$|[:._-])/i;
+var PUSH_NAME = /^(?:(?:db|prisma|drizzle|schema)[:._-](?:push|sync)|push[:._-](?:db|schema))$/i;
+var OTHER_NAME = /(?:^|[:._-])(?:dev|create|new|make|add|gen|generate|down|rollback|revert|undo|redo|reset|drop|status|check|list|tests?|e2e|studio|seed|fresh|refresh|local|docker|diff|resolve|watch|init|baseline|squash|lint|validate|fix|staging|preview|types?)(?:$|[:._-])/i;
+var OTHER_BODY = /\bmigrate\s+(?:dev|reset)\b|\bgenerate\b|\bdotenv\b|\benv-cmd\b|--env-file[= ]|\bdocker\b|\bsupabase\b|\bwrangler\b|\bturso\b|\blocalhost\b|127\.0\.0\.1|(?:^|[\s/])\.env\b/i;
+var PRODUCTION_NAME = /(?:^|[:._-])(?:deploy|prod|production|latest|up)(?:$|[:._-])/i;
+var NODE_DRIVERS = ["pg", "postgres", "pg-promise", "pg-native", "slonik", "@prisma/adapter-pg", "@payloadcms/db-postgres"];
+var PYTHON_DRIVERS = ["psycopg", "psycopg2", "psycopg2-binary", "psycopg-binary", "asyncpg", "pg8000"];
+var OTHER_DRIVERS = [
+  ["Gemfile", /^\s*gem\s+["']pg["']/m],
+  ["composer.json", /"ext-(?:pdo_)?pgsql"/],
+  ["go.mod", /github\.com\/(?:jackc\/pgx|lib\/pq|uptrace\/bun\/driver\/pgdriver)|gorm\.io\/driver\/postgres/],
+  ["mix.exs", /:postgrex\b/],
+  ["pom.xml", /<groupId>org\.postgresql<\/groupId>/],
+  ["build.gradle", /org\.postgresql:postgresql/],
+  ["build.gradle.kts", /org\.postgresql:postgresql/],
+  ["Cargo.toml", /^\s*(?:tokio-postgres|postgres)\b|^\s*(?:sqlx|diesel|sea-orm)\b.*postgres/m]
+];
+var HEALTH_NAME = /^(?:health|healthz|healthcheck|egeszseg|livez|readyz)$/;
+var HEALTH_ROUTE = /["'`](\/(?:api\/)?(?:health|healthz|healthcheck|egeszseg|livez|readyz))["'`]/;
+var json = (t3) => {
+  try {
+    return t3 === null ? null : JSON.parse(t3);
+  } catch {
+    return null;
+  }
+};
+var isFile = (names, re2) => names.find((n) => !n.endsWith("/") && re2.test(n)) ?? null;
+var code = (t3) => t3.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+var PLAIN_NODE = /^node\s+(?:\.\/)?([\w./-]+\.[cm]?js)((?:\s+[\w./:=@-]+)*)$/;
+function inImage(dockerfile, file) {
+  const lines = code(dockerfile).replace(/\\\n/g, " ").split("\n"), last = lines.slice(lines.findLastIndex((l) => /^\s*FROM\s/i.test(l)) + 1);
+  const parts = file.split("/");
+  return last.some((l) => {
+    const m2 = /^\s*(?:COPY|ADD)\s+(.+)$/i.exec(l);
+    if (!m2) return false;
+    const from = m2[1].replace(/[[\]",]/g, " ").split(/\s+/).filter((x) => x && !x.startsWith("--")).slice(0, -1).map((x) => x.replace(/^\.?\/+/, "").replace(/\/+$/, ""));
+    return from.some((x) => x === "" || x === "." || parts.some((_2, i) => {
+      const p2 = parts.slice(0, i + 1).join("/");
+      return x === p2 || x.endsWith(`/${p2}`);
+    }) || /--from=/.test(m2[1]) && /^(?:app|usr\/src\/app|src|code|workspace|build)$/.test(x));
+  });
+}
+async function releaseCommand(s3, root) {
+  const files2 = [
+    ["Procfile", (t3) => /^release:\s*(.+)$/m.exec(t3)?.[1], "the release line of the Procfile"],
+    ["fly.toml", (t3) => /^\s*release_command\s*=\s*(["'])(.+)\1/m.exec(t3)?.[2], "release_command in fly.toml"],
+    ["railway.toml", (t3) => /^\s*preDeployCommand\s*=\s*\[?\s*(["'])(.+?)\1/m.exec(t3)?.[2], "preDeployCommand in railway.toml"],
+    ["railway.json", (t3) => {
+      const c = json(t3)?.deploy?.preDeployCommand;
+      return typeof c === "string" ? c : Array.isArray(c) && c.every((x) => typeof x === "string") ? c.join(" && ") : null;
+    }, "preDeployCommand in railway.json"],
+    ["render.yaml", (t3) => /^\s*preDeployCommand:\s*(["']?)(.+?)\1\s*$/m.exec(t3)?.[2], "preDeployCommand in render.yaml"]
+  ];
+  for (const [file, find2, from] of files2) {
+    if (!root.includes(file)) continue;
+    const command = find2(await s3.read(file) ?? "")?.trim();
+    if (command && command.length <= 500) return { command, from };
+  }
+  return null;
+}
+function migrationScript(scripts) {
+  const plain = (n) => n.replace(/([a-z])([A-Z])/g, "$1:$2");
+  const all = Object.entries(scripts).flatMap(([name, body]) => {
+    const n = plain(name);
+    if (typeof body !== "string" || !body.trim() || OTHER_NAME.test(n) || OTHER_BODY.test(body) || /^(?:pre|post)/.test(name) && String(name).replace(/^(?:pre|post)/, "") in scripts) return [];
+    const kind = MIGRATE_NAME.test(n) ? 0 : PUSH_NAME.test(n) ? 1 : null;
+    return kind === null ? [] : [{ name, body: body.trim(), rank: [kind, PRODUCTION_NAME.test(n) ? 0 : 1, name.length] }];
+  });
+  const best = all.sort((a, b2) => a.rank[0] - b2.rank[0] || a.rank[1] - b2.rank[1] || a.rank[2] - b2.rank[2])[0];
+  return best ? { name: best.name, body: best.body } : null;
+}
+async function toolCommand(s3, root, deps, prismaMigrations) {
+  if (prismaMigrations !== null) return prismaMigrations ? { command: "npx prisma migrate deploy", from: "prisma/migrations" } : { command: "npx prisma db push", from: "prisma/schema.prisma" };
+  const drizzle = deps.has("drizzle-kit") ? isFile(root, /^drizzle\.config\.(?:[cm]?[jt]s|json)$/) : null;
+  if (drizzle) {
+    const text3 = await s3.read(drizzle) ?? "", out = (/["']?\bout["']?\s*:\s*["'`]([^"'`]+)["'`]/.exec(text3)?.[1] ?? "drizzle").replace(/^\.\/|\/+$/g, "");
+    if (!/dialect["']?\s*:\s*["'`](?:sqlite|turso|mysql|singlestore|gel)/.test(text3) && (await s3.list(out)).some((n) => n === "meta/" || n.endsWith(".sql"))) return { command: "npx drizzle-kit migrate", from: `${drizzle} and ${out}/` };
+  }
+  if (deps.has("knex") && isFile(root, /^knexfile\.[cm]?[jt]s$/) && root.includes("migrations/")) return { command: "npx knex migrate:latest", from: "the knexfile and migrations/" };
+  if (deps.has("node-pg-migrate") && root.includes("migrations/")) return { command: "npx node-pg-migrate up", from: "node-pg-migrate and migrations/" };
+  if (deps.has("sequelize-cli") && (root.includes("migrations/") || root.includes(".sequelizerc"))) return { command: "npx sequelize-cli db:migrate", from: "sequelize-cli and its migrations" };
+  return null;
+}
+async function sqlFolder(s3, root) {
+  const names = root.filter((n) => /^(?:migrations?|migraciok|migraciones|drizzle|sql|db|database|schema)\/$/i.test(n)).map((n) => n.slice(0, -1)).slice(0, 4);
+  for (const n of names) {
+    const inside2 = await s3.list(n);
+    if (inside2.some((f2) => f2.endsWith(".sql"))) return `${n}/`;
+    if (inside2.includes("migrations/") && (await s3.list(`${n}/migrations`)).some((f2) => f2.endsWith(".sql"))) return `${n}/migrations/`;
+  }
+  return null;
+}
+async function health(s3, root, start) {
+  const src = root.includes("src/") ? await s3.list("src") : [];
+  for (const base of [...root.includes("app/") ? ["app"] : [], ...src.includes("app/") ? ["src/app"] : []]) {
+    const n = (await s3.list(`${base}/api`)).find((x) => x.endsWith("/") && HEALTH_NAME.test(x.slice(0, -1)));
+    if (n) return { path: `/api/${n.slice(0, -1)}`, from: `${base}/api/${n}` };
+  }
+  for (const base of [...root.includes("pages/") ? ["pages"] : [], ...src.includes("pages/") ? ["src/pages"] : []]) {
+    const f2 = (await s3.list(`${base}/api`)).find((x) => HEALTH_NAME.test(x.replace(/\.[cm]?[jt]sx?$/, "")));
+    if (f2) return { path: `/api/${f2.replace(/\.[cm]?[jt]sx?$/, "")}`, from: `${base}/api/${f2}` };
+  }
+  const file = PLAIN_NODE.exec(start)?.[1] ?? ["main.py", "app.py"].find((f2) => root.includes(f2));
+  const route = file ? HEALTH_ROUTE.exec(await s3.read(file).catch(() => null) ?? "")?.[1] : null;
+  return route ? { path: route, from: file } : null;
+}
+async function projectSigns(s3) {
+  const root = await s3.list("");
+  if (!root.length) return NO_SIGNS;
+  const get2 = (f2) => root.includes(f2) ? s3.read(f2) : Promise.resolve(null);
+  const [pkgText, dockerfile, req, pyproject] = await Promise.all([get2("package.json"), get2("Dockerfile"), get2("requirements.txt"), get2("pyproject.toml")]);
+  const pkg = json(pkgText), scripts = pkg?.scripts ?? {};
+  const deps = new Set(Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies }));
+  const python = new Set([...`${req ?? ""}
+${pyproject ?? ""}`.matchAll(/^[\s"']*([A-Za-z][A-Za-z0-9._-]*)/gm)].map((m2) => m2[1].toLowerCase()));
+  const prisma = deps.has("prisma") || deps.has("@prisma/client") ? root.includes("prisma/") ? await s3.list("prisma") : [] : [];
+  const provider = prisma.includes("schema.prisma") ? /datasource\s+\w+\s*\{[^}]*?provider\s*=\s*"(\w+)"/s.exec(await s3.read("prisma/schema.prisma") ?? "")?.[1] ?? null : null;
+  const otherDatabase = provider !== null && !/^(?:postgresql|postgres|cockroachdb)$/.test(provider) || ["better-sqlite3", "@libsql/client", "mysql2", "mysql", "mongodb", "mongoose"].some((d) => deps.has(d)) && !NODE_DRIVERS.some((d) => deps.has(d));
+  let database2 = null;
+  const node2 = NODE_DRIVERS.find((d) => deps.has(d)), py = PYTHON_DRIVERS.find((d) => python.has(d));
+  if (provider && !otherDatabase) database2 = { from: "prisma/schema.prisma" };
+  else if (node2 && !(provider && otherDatabase)) database2 = { from: `${node2} in package.json` };
+  else if (py) database2 = { from: `${py} in ${new RegExp(`^[\\s"']*${py}\\b`, "mi").test(req ?? "") ? "requirements.txt" : "pyproject.toml"}` };
+  else for (const [file, re2] of OTHER_DRIVERS) if (root.includes(file) && re2.test(await s3.read(file) ?? "")) {
+    database2 = { from: file };
+    break;
+  }
+  const target4 = /^(?:npm|pnpm|yarn|bun)(?: run)? ([\w:-]+)$/.exec(String(scripts.start ?? ""))?.[1];
+  const start = String((target4 && scripts[target4]) ?? scripts.start ?? "");
+  const signs = { ...NO_SIGNS, database: database2, health: await health(s3, root, start) };
+  const release = await releaseCommand(s3, root);
+  if (release) return { ...signs, migration: { ...release, sure: true } };
+  const entry = dockerfile === null ? null : isFile(root, /^(?:docker-)?(?:entrypoint|start)\.sh$/);
+  const dockerStart = dockerfile === null ? "" : code(dockerfile).split("\n").filter((l) => /^\s*(?:CMD|ENTRYPOINT)\b/i.test(l)).join("\n");
+  if (dockerfile !== null && (MIGRATES.test(dockerStart) || entry && MIGRATES.test(code(await s3.read(entry) ?? "")))) return { ...signs, migrates_at_start: MIGRATES.test(dockerStart) ? "the Dockerfile" : entry };
+  if ((dockerfile === null || /\bstart\b/.test(dockerStart)) && [start, scripts.prestart].some((x) => MIGRATES.test(String(x ?? "")))) return { ...signs, migrates_at_start: "the start script" };
+  const django = root.includes("manage.py") && python.has("django");
+  if (dockerfile === null && (root.includes("artisan") || django && !database2)) return { ...signs, migrates_at_start: root.includes("artisan") ? "Laravel's start" : "Django's start" };
+  if (otherDatabase && !database2) return signs;
+  const script = migrationScript(scripts);
+  if (script) {
+    const plain = PLAIN_NODE.exec(script.body);
+    const run3 = root.includes("bun.lock") || root.includes("bun.lockb") ? "bun run" : dockerfile === null && root.includes("pnpm-lock.yaml") ? "pnpm" : dockerfile === null && root.includes("yarn.lock") ? "yarn" : "npm run";
+    return { ...signs, migration: { command: plain ? script.body : `${run3} ${script.name}`, from: `the ${script.name} script in package.json`, sure: dockerfile === null || !!plain && inImage(dockerfile, plain[1]) } };
+  }
+  const tool = pkg ? await toolCommand(s3, root, deps, prisma.includes("schema.prisma") && provider !== null ? prisma.includes("migrations/") : null) : null;
+  if (tool) return { ...signs, migration: { ...tool, sure: dockerfile === null } };
+  const other = django ? { command: "python manage.py migrate --noinput", from: "manage.py" } : root.includes("alembic.ini") ? { command: "alembic upgrade head", from: "alembic.ini" } : root.includes("Gemfile") && root.includes("db/") && /^\s*gem\s+["']rails["']/m.test(await s3.read("Gemfile") ?? "") && (await s3.list("db")).includes("migrate/") ? { command: "bundle exec rails db:prepare", from: "db/migrate" } : root.includes("composer.json") && root.includes("migrations/") && /doctrine\/doctrine-migrations-bundle/.test(await s3.read("composer.json") ?? "") ? { command: "php bin/console doctrine:migrations:migrate --no-interaction", from: "migrations/" } : null;
+  if (other) return { ...signs, migration: { ...other, sure: dockerfile === null } };
+  return { ...signs, sql_folder: await sqlFolder(s3, root) };
+}
+var shell = (c) => c.includes('"') || c.includes("$") || c.includes("`") ? `'${c.replaceAll("'", "'\\''")}'` : `"${c}"`;
+var HOW = {
+  cli: { database: "create it with `figala db create`, then `figala redeploy`", predeploy: (c) => `\`figala redeploy --predeploy ${shell(c)}\`` },
+  mcp: { database: "call add_database, then deploy with redeploy true", predeploy: (c) => `call deploy with redeploy true and predeploy ${JSON.stringify(c)}` }
+};
+function signNotes(s3, has, client2) {
+  const notes = [], how = HOW[client2];
+  const run3 = (c) => has.config_file ? `add predeploy = ${JSON.stringify(c)} to the service in figala.toml, then deploy again` : how.predeploy(c);
+  if (s3.database && !has.database_url) notes.push(`The code talks to Postgres (${s3.database.from}), and the service has no DATABASE_URL: ${how.database}.`);
+  if (has.predeploy || s3.migrates_at_start) return notes;
+  if (s3.migration) {
+    notes.push(s3.migration.sure ? `The tables are made by \`${s3.migration.command}\` (${s3.migration.from}), and nothing runs it here: ${run3(s3.migration.command)}.` : `The tables are made by \`${s3.migration.command}\` (${s3.migration.from}). It was not set, because the app has its own Dockerfile and the image has to contain that command: if it does, ${run3(s3.migration.command)}.`);
+  } else if (s3.sql_folder && s3.database) notes.push(`${s3.sql_folder} holds SQL migrations, and no command that runs them was found: ${run3("<your migration command>")}.`);
+  return notes;
+}
+
+// src/signs.ts
+var MAX = 512 * 1024;
+var folderSource = (dir) => ({
+  list: async (d) => {
+    try {
+      return readdirSync(join3(dir, d), { withFileTypes: true }).map((e) => e.isDirectory() ? `${e.name}/` : e.name);
+    } catch {
+      return [];
+    }
+  },
+  read: async (p2) => {
+    const file = join3(dir, p2);
+    try {
+      return /(?:^|[/\\])\.env/.test(p2) || !statSync(file).isFile() || statSync(file).size > MAX ? null : readFileSync3(file, "utf8");
+    } catch {
+      return null;
+    }
+  }
+});
+var folderSigns = (dir) => projectSigns(folderSource(dir)).catch(() => NO_SIGNS);
+function setupToml(s3) {
+  const predeploy = s3.migration?.sure ? s3.migration.command : null;
+  if (!s3.database) return null;
+  return ["[services.web]", 'type = "web"', "primary = true", ...predeploy ? [`predeploy = ${JSON.stringify(predeploy)}`] : [], "", "[databases.db]", 'engine = "postgres"', ""].join("\n");
+}
+
+// src/detect.ts
 var BOTS = ["discord.js", "telegraf", "grammy", "node-telegram-bot-api", "@slack/bolt", "discord.py", "py-cord", "python-telegram-bot", "aiogram", "pytelegrambotapi", "slack-bolt"];
 var DEV_SERVER = /^(?:cross-env )?(?:[A-Z_][A-Z0-9_]*=\S* )*(?:npx )?(?:vite(?: (?:dev|serve|preview))?|astro(?: (?:dev|start|preview))?|ng (?:serve|s)|(?:react-scripts|craco|react-app-rewired) start|docusaurus (?:start|serve)|gatsby (?:develop|serve|start)|(?:@11ty\/)?eleventy|hexo (?:server|s)|(?:vitepress|vuepress(?:-vite|-webpack)?) (?:dev|preview|serve)|nuxt (?:dev|preview))(?: [^;&|]*)?$/;
 var NODE_FRAMEWORKS = [
@@ -9655,12 +9863,10 @@ var PYTHON_FRAMEWORKS = [
   { dep: "fastapi", framework: "fastapi", type: "web", port: 8e3 },
   { dep: "flask", framework: "flask", type: "web", port: 8e3 }
 ];
-var POSTGRES_NODE = ["pg", "postgres", "prisma", "@prisma/client", "drizzle-orm", "typeorm", "sequelize", "knex"];
-var POSTGRES_PYTHON = ["psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "sqlalchemy", "django"];
 var LOCKFILES = [["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["bun.lock", "bun"], ["bun.lockb", "bun"], ["package-lock.json", "npm"]];
 var readJson2 = (p2) => {
   try {
-    return JSON.parse(readFileSync3(p2, "utf8"));
+    return JSON.parse(readFileSync4(p2, "utf8"));
   } catch {
     return null;
   }
@@ -9668,19 +9874,23 @@ var readJson2 = (p2) => {
 function pythonDependencies(dir) {
   const names = /* @__PURE__ */ new Set();
   for (const f2 of ["requirements.txt", "pyproject.toml"]) {
-    const p2 = join3(dir, f2);
+    const p2 = join4(dir, f2);
     if (!existsSync3(p2)) continue;
-    for (const m2 of readFileSync3(p2, "utf8").matchAll(/^[\s"']*([A-Za-z][A-Za-z0-9._-]*)/gm)) names.add(m2[1].toLowerCase());
+    for (const m2 of readFileSync4(p2, "utf8").matchAll(/^[\s"']*([A-Za-z][A-Za-z0-9._-]*)/gm)) names.add(m2[1].toLowerCase());
   }
   return names;
 }
 function exposedPort(dir) {
-  const p2 = join3(dir, "Dockerfile");
+  const p2 = join4(dir, "Dockerfile");
   if (!existsSync3(p2)) return null;
-  const port = Number([...readFileSync3(p2, "utf8").matchAll(/^[ \t]*EXPOSE[ \t]+(\d{1,5})(?:\/tcp)?\b/gim)].at(-1)?.[1] ?? 0);
+  const port = Number([...readFileSync4(p2, "utf8").matchAll(/^[ \t]*EXPOSE[ \t]+(\d{1,5})(?:\/tcp)?\b/gim)].at(-1)?.[1] ?? 0);
   return port >= 1 && port <= 65535 ? port : null;
 }
-function detectProject(dir) {
+async function detectProject(dir) {
+  const signs = await folderSigns(dir);
+  return { ...detectType(dir), wantsPostgres: signs.database !== null, signs };
+}
+function detectType(dir) {
   const r = detectApp(dir);
   if (!r.dockerfile) return r;
   const port = exposedPort(dir);
@@ -9695,16 +9905,15 @@ function detectApp(dir) {
     packageManager: null,
     start: null,
     build: null,
-    wantsPostgres: false,
     packageName: null,
-    dockerfile: existsSync3(join3(dir, "Dockerfile"))
+    dockerfile: existsSync3(join4(dir, "Dockerfile"))
   };
-  const pkg = readJson2(join3(dir, "package.json"));
+  const pkg = readJson2(join4(dir, "package.json"));
   if (pkg) {
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
     r.runtime = "node";
     r.packageName = typeof pkg.name === "string" ? pkg.name : null;
-    r.packageManager = LOCKFILES.find(([f2]) => existsSync3(join3(dir, f2)))?.[1] ?? "npm";
+    r.packageManager = LOCKFILES.find(([f2]) => existsSync3(join4(dir, f2)))?.[1] ?? "npm";
     const run3 = r.packageManager === "npm" ? "npm run" : r.packageManager;
     const known2 = NODE_FRAMEWORKS.find(({ dep }) => dep in deps);
     if (known2) {
@@ -9717,7 +9926,6 @@ function detectApp(dir) {
     const target4 = /^(?:npm|pnpm|yarn|bun)(?: run)? ([\w:-]+)$/.exec(String(pkg.scripts?.start ?? ""))?.[1];
     const script = String((target4 && pkg.scripts?.[target4]) ?? pkg.scripts?.start ?? "");
     if (pkg.scripts?.start && !DEV_SERVER.test(script)) r.start = r.packageManager === "npm" ? "npm start" : `${run3} start`;
-    r.wantsPostgres = POSTGRES_NODE.some((n) => n in deps);
     return r;
   }
   const py = pythonDependencies(dir);
@@ -9730,7 +9938,6 @@ function detectApp(dir) {
       r.port = known2.port;
     }
     if (!known2 && BOTS.some((n) => py.has(n))) r.type = "worker";
-    r.wantsPostgres = POSTGRES_PYTHON.some((n) => py.has(n));
   }
   return r;
 }
@@ -9764,6 +9971,11 @@ function renderToml(project3, f2) {
   if (f2.build && !f2.dockerfile) lines.push(`build = ${q(f2.build)}`);
   if (f2.start && !f2.dockerfile && f2.type !== "static") lines.push(`start = ${q(f2.start)}`);
   if (f2.port && f2.type !== "static") lines.push(`port = ${f2.port}`);
+  if (f2.signs.health && f2.type === "web") lines.push(`health = ${q(f2.signs.health.path)}`);
+  const m2 = f2.signs.migration;
+  if (m2?.sure) lines.push(`predeploy = ${q(m2.command)}`);
+  else if (m2) lines.push(`# Makes the tables (${m2.from}). Turn it on if your image contains this command:`, `# predeploy = ${q(m2.command)}`);
+  else if (f2.signs.sql_folder && f2.wantsPostgres) lines.push(`# ${f2.signs.sql_folder} holds SQL migrations. Write the command that runs them, or the app starts without tables:`, '# predeploy = "<command>"');
   if (f2.wantsPostgres) lines.push("", `[services.${name}.env]`, 'DATABASE_URL = "${{db.DATABASE_URL}}"', "", "[databases.db]", 'engine = "postgres"');
   return `${lines.join("\n")}
 `;
@@ -9802,12 +10014,12 @@ function pick(items3, key, f2, exact = false) {
   if (!hits.length) hits = items3.filter((x) => f2.names(x).some(same));
   if (!hits.length && !exact && k2.length >= 2) hits = items3.filter((x) => f2.names(x).some((v2) => v2?.toLowerCase().includes(k2)));
   if (hits.length === 1) return hits[0];
-  const code = hits.length ? "agency.ambiguous" : "agency.not_found";
+  const code2 = hits.length ? "agency.ambiguous" : "agency.not_found";
   const some = (hits.length ? hits : items3).slice(0, 20).map(f2.label);
   throw new CliError(
     hits.length ? `${hits.length} ${f2.what}s match ${key}` : `no ${f2.what} ${key}`,
     hits.length ? EXIT.usage : EXIT.error,
-    { code, matches: some, next_step: hits.length ? "Pass the id, or the full name." : `List them with ${f2.list}.` }
+    { code: code2, matches: some, next_step: hits.length ? "Pass the id, or the full name." : `List them with ${f2.list}.` }
   );
 }
 async function findClient(api, key, o = {}) {
@@ -10072,7 +10284,7 @@ async function save(ctx, api, path, out, force) {
 var readLocal = (ctx, path) => {
   const file = resolve2(ctx.options.cwd ?? process.cwd(), path);
   try {
-    return { name: basename(file), bytes: new Uint8Array(readFileSync4(file)) };
+    return { name: basename(file), bytes: new Uint8Array(readFileSync5(file)) };
   } catch {
     throw new CliError(`cannot read ${file}`, EXIT.usage, { code: "agency.no_such_file" });
   }
@@ -10616,9 +10828,9 @@ var USAGE = { agency: AGENCY, clients: CLIENTS, documents: DOCUMENTS };
 
 // src/login.ts
 import { spawn } from "node:child_process";
-import { join as join4 } from "node:path";
+import { join as join5 } from "node:path";
 import { rmSync as rmSync2 } from "node:fs";
-var pendingFile = (env) => join4(configDir(env), "device.json");
+var pendingFile = (env) => join5(configDir(env), "device.json");
 async function cliOAuth(api, env) {
   const { body } = await api.request("GET", "/v1/cli", { noOrg: true });
   const c = body;
@@ -10698,18 +10910,18 @@ async function poll(p2, f2, until, sleep2) {
   return Date.now() >= p2.expires_at ? { status: "expired" } : last;
 }
 function pendingText(r, p2, again) {
-  const link2 = p2.verification_uri_complete ?? p2.verification_uri;
+  const link3 = p2.verification_uri_complete ?? p2.verification_uri;
   if (r.unchecked === "rate_limited") return {
     code: "login.rate_limited",
     message: "the approval could not be checked yet: too many sign-in checks from this network",
-    next_step: `If the user already approved, nothing is lost: ${again} in ${Math.max(10, r.retryAfter ?? 0)} seconds. If not, the link is ${link2}.`
+    next_step: `If the user already approved, nothing is lost: ${again} in ${Math.max(10, r.retryAfter ?? 0)} seconds. If not, the link is ${link3}.`
   };
   if (r.unchecked === "unreachable") return {
     code: "login.unreachable",
     message: "the approval could not be checked yet: Figala did not answer",
-    next_step: `If the user already approved, nothing is lost: ${again} in 10 seconds. If not, the link is ${link2}.`
+    next_step: `If the user already approved, nothing is lost: ${again} in 10 seconds. If not, the link is ${link3}.`
   };
-  return { code: "login.pending", message: "no approval yet", next_step: `Not approved yet: ask the user to open ${link2}, check that it shows the code ${p2.user_code}, and approve; then ${again}.` };
+  return { code: "login.pending", message: "no approval yet", next_step: `Not approved yet: ask the user to open ${link3}, check that it shows the code ${p2.user_code}, and approve; then ${again}.` };
 }
 var REUSE_MS = 5 * 6e4;
 async function waiting(ctx, f2) {
@@ -10736,7 +10948,7 @@ async function login(ctx, o) {
     const probe = new Api({ base: ctx.apiBase, auth: { kind: "api_token", bearer: token }, userAgent: ctx.userAgent, fetch: f2 });
     const me2 = (await probe.request("GET", "/v1/me")).data;
     const where2 = await ctx.store.set({ type: "api_token", token });
-    if (where2.where === "file") ctx.out.warn(`no system keychain: the token is stored in ${join4(configDir(ctx.env), "credentials.json")} (mode 0600)`);
+    if (where2.where === "file") ctx.out.warn(`no system keychain: the token is stored in ${join5(configDir(ctx.env), "credentials.json")} (mode 0600)`);
     ctx.out.result(
       { status: "signed_in", auth: me2?.auth, organization: me2?.organization ?? null, stored_in: where2.where },
       `Signed in with an API token for ${me2?.organization?.slug ?? "the organization"}.`
@@ -10753,8 +10965,8 @@ async function login(ctx, o) {
     checkConfigWritable(ctx.env);
     pending = again?.pending ?? await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
     writePrivateJson(pendingFile(ctx.env), pending);
-    const link2 = pending.verification_uri_complete ?? pending.verification_uri;
-    ctx.out.info(`To sign in, open ${link2}
+    const link3 = pending.verification_uri_complete ?? pending.verification_uri;
+    ctx.out.info(`To sign in, open ${link3}
 and check that the page shows the code ${pending.user_code}.`);
     if (!ctx.interactive) {
       ctx.out.result({
@@ -10767,7 +10979,7 @@ and check that the page shows the code ${pending.user_code}.`);
       });
       return EXIT.login;
     }
-    if (!o.noBrowser && openBrowser(link2)) ctx.out.info("The browser opened. Waiting for the approval\u2026");
+    if (!o.noBrowser && openBrowser(link3)) ctx.out.info("The browser opened. Waiting for the approval\u2026");
     else ctx.out.info("Waiting for the approval\u2026");
   }
   const until = Date.now() + (o.timeoutSec ?? 900) * 1e3;
@@ -10790,7 +11002,7 @@ and check that the page shows the code ${pending.user_code}.`);
     resource: pending.resource,
     token_endpoint: pending.token_endpoint
   });
-  if (where.where === "file") ctx.out.warn(`no system keychain: the credentials are stored in ${join4(configDir(ctx.env), "credentials.json")} (mode 0600)`);
+  if (where.where === "file") ctx.out.warn(`no system keychain: the credentials are stored in ${join5(configDir(ctx.env), "credentials.json")} (mode 0600)`);
   const info = await afterLogin(ctx.apiBase, r.access_token, ctx.env, f2, ctx.userAgent);
   ctx.out.result(
     {
@@ -10970,15 +11182,15 @@ and sign in or create an account (code ${c.user_code}, valid ${Math.round(c.expi
 }
 
 // src/commands/deploy.ts
-import { existsSync as existsSync7, readFileSync as readFileSync8, rmSync as rmSync4 } from "node:fs";
-import { basename as basename3, join as join7, resolve as resolve5 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync9, rmSync as rmSync4 } from "node:fs";
+import { basename as basename3, join as join8, resolve as resolve5 } from "node:path";
 
 // src/env-files.ts
-import { readFileSync as readFileSync6 } from "node:fs";
-import { basename as basename2, join as join5 } from "node:path";
+import { readFileSync as readFileSync7 } from "node:fs";
+import { basename as basename2, join as join6 } from "node:path";
 
 // src/commands/env.ts
-import { existsSync as existsSync5, readFileSync as readFileSync5, writeFileSync as writeFileSync3 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
 var RESERVED2 = /^(PORT|HOSTNAME|FIGALA_.*)$/;
@@ -11110,7 +11322,7 @@ ${lines[++i]}`;
 async function envPush(ctx, file, flags) {
   const path = resolve3(ctx.root, file ?? ".env");
   if (!existsSync5(path)) throw new CliError(`no file ${path}`, EXIT.usage, { code: "env.file_missing" });
-  const vars = parseDotenv(readFileSync5(path, "utf8"));
+  const vars = parseDotenv(readFileSync6(path, "utf8"));
   if (!Object.keys(vars).length) throw new CliError(`${path} has no KEY=VALUE lines`, EXIT.usage, { code: "env.file_empty" });
   const skipped = Object.keys(vars).filter((k2) => RESERVED2.test(k2)), rest = Object.entries(vars).filter(([k2]) => !RESERVED2.test(k2));
   if (!rest.length) throw new CliError(`${path} has only ${skipped.join(", ")}, which Figala sets for every app`, EXIT.usage, { code: "env.file_empty" });
@@ -11127,7 +11339,7 @@ function publicNames(root, files2) {
     if (TEMPLATE.test(basename2(f2))) continue;
     let text3;
     try {
-      text3 = readFileSync6(join5(root, f2), "utf8");
+      text3 = readFileSync7(join6(root, f2), "utf8");
     } catch {
       continue;
     }
@@ -11151,6 +11363,21 @@ var setHint = (names, signedIn2, service2 = "web") => signedIn2 ? `Set ${names.l
 var envTable = (service2 = "web") => `[services.${service2}.env]`;
 
 // src/first-answer.ts
+async function waitAnswer(url2, doFetch, sleep2, o = { tries: 25, totalMs: 9e4 }) {
+  if (!url2 || !/^https?:\/\//.test(url2)) return null;
+  const start = Date.now(), waited = () => Math.round((Date.now() - start) / 1e3);
+  for (let i = 0; i < o.tries && Date.now() - start < o.totalMs; i++) {
+    if (i) await sleep2(2e3);
+    try {
+      const r = await doFetch(url2, { redirect: "manual", signal: AbortSignal.timeout(Math.max(1e3, Math.min(2e4, o.totalMs - (Date.now() - start)))), headers: { accept: "text/html,*/*", "user-agent": "figala-first-answer" } });
+      await r.body?.cancel().catch(() => {
+      });
+      if (![502, 503, 504].includes(r.status)) return { answers: true, status: r.status, waited_seconds: waited() };
+    } catch {
+    }
+  }
+  return { answers: false, status: null, waited_seconds: waited() };
+}
 async function firstAnswer(url2, doFetch, sleep2, o = { tries: 3, timeoutMs: 1e4 }) {
   if (!url2 || !/^https?:\/\//.test(url2)) return null;
   let status2 = 0, body = "";
@@ -11172,7 +11399,7 @@ async function firstAnswer(url2, doFetch, sleep2, o = { tries: 3, timeoutMs: 1e4
       message: `The app is live, and it answers ${status2} on ${url2}: it refuses the address.`,
       fix: "Add the address to the list of allowed hosts: ALLOWED_HOSTS in Django, config.hosts in Rails, host_authorization in Sinatra, allowedHosts in Vite. The app can read it from the FIGALA_PUBLIC_URL variable. Then deploy again."
     };
-  if (status2 >= 500) return { status: status2, message: `The app is live, and it answers ${status2} on ${url2}.`, fix: "The reason is in its log: figala logs, or the logs tool. The most common ones: a secret that is not set (APP_KEY in Laravel), and a database without its tables (set the migration as predeploy in figala.toml)." };
+  if (status2 >= 500) return { status: status2, message: `The app is live, and it answers ${status2} on ${url2}.`, fix: 'The reason is in its log: figala logs, or the logs tool. The most common ones: a secret that is not set (APP_KEY in Laravel), and a database without its tables (figala redeploy --predeploy "<migration command>", the predeploy parameter of the deploy tool, or predeploy in figala.toml).' };
   if (status2 === 404) return { status: status2, message: `The app is live, and it has no page at ${url2} (404).`, fix: "That is fine for an API. Otherwise check that the build writes the pages into the folder the app serves." };
   return null;
 }
@@ -11180,9 +11407,9 @@ async function firstAnswer(url2, doFetch, sleep2, o = { tries: 3, timeoutMs: 1e4
 // src/pack.ts
 var import_ignore = __toESM(require_ignore(), 1);
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync as existsSync6, lstatSync, mkdtempSync, readdirSync, readFileSync as readFileSync7, rmSync as rmSync3, statSync } from "node:fs";
+import { createReadStream, existsSync as existsSync6, lstatSync, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync8, rmSync as rmSync3, statSync as statSync2 } from "node:fs";
 import { homedir as homedir2, tmpdir } from "node:os";
-import { join as join6, posix, resolve as resolve4 } from "node:path";
+import { join as join7, posix, resolve as resolve4 } from "node:path";
 
 // node_modules/tar/dist/esm/index.min.js
 import Qr from "events";
@@ -14161,18 +14388,18 @@ function listFiles(root) {
   const files2 = [];
   const skipped = { env: [], symlinks: [], ignored: 0 };
   const rootRules = [];
-  const fi2 = join6(root, ".figalaignore");
-  if (existsSync6(fi2)) rootRules.push({ base: "", ig: (0, import_ignore.default)().add(readFileSync7(fi2, "utf8")) });
+  const fi2 = join7(root, ".figalaignore");
+  if (existsSync6(fi2)) rootRules.push({ base: "", ig: (0, import_ignore.default)().add(readFileSync8(fi2, "utf8")) });
   const ignored = (rules, rel, dir) => rules.some((r) => {
     const sub = r.base ? posix.relative(r.base, rel) : rel;
     return !sub.startsWith("..") && sub !== "" && r.ig.ignores(dir ? `${sub}/` : sub);
   });
   const walk = (relDir, parentRules) => {
-    const abs = join6(root, relDir);
+    const abs = join7(root, relDir);
     const rules = [...parentRules];
-    const gi2 = join6(abs, ".gitignore");
-    if (existsSync6(gi2)) rules.push({ base: relDir, ig: (0, import_ignore.default)().add(readFileSync7(gi2, "utf8")) });
-    for (const e of readdirSync(abs, { withFileTypes: true }).sort((a, b2) => a.name.localeCompare(b2.name))) {
+    const gi2 = join7(abs, ".gitignore");
+    if (existsSync6(gi2)) rules.push({ base: relDir, ig: (0, import_ignore.default)().add(readFileSync8(gi2, "utf8")) });
+    for (const e of readdirSync2(abs, { withFileTypes: true }).sort((a, b2) => a.name.localeCompare(b2.name))) {
       const rel = relDir ? `${relDir}/${e.name}` : e.name;
       if (e.isSymbolicLink()) {
         skipped.symlinks.push(rel);
@@ -14202,7 +14429,7 @@ function listFiles(root) {
   return { files: files2, skipped };
 }
 function checkFolder(root, home = homedir2()) {
-  if (!existsSync6(root) || !statSync(root).isDirectory()) throw new CliError(`not a folder: ${root}`, EXIT.usage, { code: "deploy.not_a_folder" });
+  if (!existsSync6(root) || !statSync2(root).isDirectory()) throw new CliError(`not a folder: ${root}`, EXIT.usage, { code: "deploy.not_a_folder" });
   if (isInside(resolve4(root), resolve4(home))) {
     throw new CliError(
       `refusing to upload ${resolve4(root)}: it is your home folder or contains it; run the command in the app's own folder`,
@@ -14220,33 +14447,49 @@ function checkFolder(root, home = homedir2()) {
 }
 async function packFolder(root, max = MAX_UPLOAD_BYTES, home = homedir2()) {
   const { files: files2, skipped } = checkFolder(root, home);
-  const dir = mkdtempSync(join6(tmpdir(), "figala-"));
-  const file = join6(dir, "source.tar.gz");
-  const safe = files2.filter((f2) => !lstatSync(join6(root, f2)).isSymbolicLink());
+  const dir = mkdtempSync(join7(tmpdir(), "figala-"));
+  const file = join7(dir, "source.tar.gz");
+  const safe = files2.filter((f2) => !lstatSync(join7(root, f2)).isSymbolicLink());
   await Qn({ gzip: true, cwd: root, file, portable: true, follow: false, noDirRecurse: true }, safe);
-  const bytes = statSync(file).size;
-  if (bytes > max) {
+  const bytes2 = statSync2(file).size;
+  if (bytes2 > max) {
     rmSync3(dir, { recursive: true, force: true });
-    throw new CliError(`the packed folder is ${(bytes / 1024 / 1024).toFixed(1)} MB, more than ${max / 1024 / 1024} MB; exclude build output and large files in .figalaignore`, EXIT.usage);
+    throw new CliError(`the packed folder is ${(bytes2 / 1024 / 1024).toFixed(1)} MB, more than ${max / 1024 / 1024} MB; exclude build output and large files in .figalaignore`, EXIT.usage);
   }
   const h = createHash("sha256");
   for await (const c of createReadStream(file)) h.update(c);
-  return { file, dir, bytes, sha256: h.digest("hex"), files: safe.length, skipped };
+  return { file, dir, bytes: bytes2, sha256: h.digest("hex"), files: safe.length, skipped };
 }
 
 // src/commands/deploy.ts
 var size = (b2) => b2 < 1024 ? `${b2} B` : b2 < 1024 * 1024 ? `${Math.round(b2 / 1024)} KB` : `${(b2 / 1024 / 1024).toFixed(1)} MB`;
 var TERMINAL = /* @__PURE__ */ new Set(["live", "failed", "cancelled", "superseded", "rolled_back"]);
 var HINT_HOLDS_MS = 2e4;
+var PROBE_HOLDS_MS = 12e4;
+var holds = (code2) => code2 === "start.not_reachable" ? HINT_HOLDS_MS : ["start.refused", "start.status", "start.timeout", "start.not_http"].includes(String(code2)) ? PROBE_HOLDS_MS : Infinity;
+var DOING = { source: "fetching the source", scan: "checking for secrets and known vulnerabilities", prepare: "working out the build", build: "installing and building", upload: "uploading the image", wait: "the image is ready" };
+var TOOK = { queued: "waiting", source: "source", scan: "checks", prepare: "prepare", build: "build", upload: "image upload", wait: "waiting to start", migrate: "migration", start: "start" };
+var sec = (s3) => s3 < 90 ? `${Math.round(s3)} s` : `${Math.floor(Math.round(s3) / 60)} min ${Math.round(s3) % 60} s`;
+function tookLine(stages) {
+  if (!stages?.length) return null;
+  const parts = stages.filter((s3) => s3.seconds >= 1).map((s3) => `${TOOK[s3.name] ?? s3.name} ${sec(s3.seconds)}`);
+  return `It took ${sec(stages.reduce((n, s3) => n + s3.seconds, 0))}${parts.length > 1 ? `: ${parts.join(", ")}` : ""}.`;
+}
 async function waitDeployment(ctx, api, id, timeoutSec) {
   const until = Date.now() + timeoutSec * 1e3;
-  let last = "", said = "", since = 0;
+  let last = "", said = "", since = 0, cold = false;
   const agent = !ctx.interactive && !ctx.env.CI;
   for (; ; ) {
     const d = (await api.request("GET", `/v1/deployments/${id}`)).data;
-    if (d?.status !== last) {
-      last = d?.status;
-      ctx.out.info(`deployment ${id}: ${last}${d?.reason && !TERMINAL.has(last) ? ` (${d.reason})` : ""}`);
+    const held = d?.status === "building" && String(d.reason ?? "").startsWith("the image is ready;") ? d.reason : void 0;
+    const stage = held ?? (d?.status === "building" ? DOING[d.stages?.at(-1)?.name ?? ""] : void 0), now = `${d?.status}${stage ? `: ${stage}` : ""}`;
+    if (now !== last) {
+      last = now;
+      ctx.out.info(`deployment ${id}: ${now}${d?.reason && !stage && !TERMINAL.has(d.status) ? ` (${d.reason})` : ""}`);
+    }
+    if (d?.cold_build && !cold && d.status === "building") {
+      cold = true;
+      ctx.out.info("the first build of a service has no cache yet, so it takes longer; the next ones are faster");
     }
     if (TERMINAL.has(d?.status)) return d;
     const h = d?.status === "starting" ? d.hint : null;
@@ -14255,7 +14498,7 @@ async function waitDeployment(ctx, api, id, timeoutSec) {
       since = Date.now();
       ctx.out.warn([h.message, h.fix?.[0]].filter(Boolean).join(" "));
     }
-    if (agent && h?.code === "start.not_reachable" && Date.now() - since >= HINT_HOLDS_MS) return { ...d, not_answering: true };
+    if (agent && h && Date.now() - since >= holds(h.code)) return { ...d, not_answering: true };
     if (Date.now() > until) return { ...d, timed_out: true };
     await ctx.sleep(3e3);
   }
@@ -14267,17 +14510,21 @@ function tomlImage(dir, service2, sandbox) {
   return typeof image === "string" ? image : null;
 }
 var runsReadyImage = (dir) => Object.values(readToml(dir)?.services ?? {}).some((s3) => typeof s3?.image === "string");
-async function run(ctx, api, dir, projectId, svc, config2, sandbox = false) {
+function siblings(dir, o, svc) {
+  const t3 = readToml(dir)?.services ?? {};
+  return o.services.filter((s3) => s3.id !== svc.id && s3.environment_id === svc.environment_id && t3[s3.name] && typeof t3[s3.name].image !== "string").map((s3) => s3.id);
+}
+async function run(ctx, api, dir, projectId, svc, config2, sandbox = false, others = []) {
   const image = config2 ? tomlImage(dir, svc.name, sandbox) : null;
-  if (!image) return uploadAndBuild(ctx, api, dir, svc.id, [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], ...sandbox ? [] : [`/v1/projects/${projectId}/variables`]]);
+  if (!image) return uploadAndBuild(ctx, api, dir, svc.id, [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], ...sandbox ? [] : [`/v1/projects/${projectId}/variables`]], others);
   const err = config2.image_errors.find((e) => e.service_id === svc.id);
   if (err) throw new CliError(err.message, EXIT.error, { code: err.code, service: svc.name, image });
   ctx.out.info(`${svc.name} runs the image ${image}: no build, the folder is not uploaded`);
-  const started = config2.deployments.find((d) => d.service_id === svc.id);
-  const id = started?.deployment_id ?? (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body: {} })).data.id;
+  const started2 = config2.deployments.find((d) => d.service_id === svc.id);
+  const id = started2?.deployment_id ?? (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body: {} })).data.id;
   return { build_id: null, deployment_id: id, cold: null };
 }
-async function uploadAndBuild(ctx, api, dir, serviceId, scopes) {
+async function uploadAndBuild(ctx, api, dir, serviceId, scopes, others = []) {
   const packed = await packFolder(dir);
   try {
     if (packed.skipped.env.length) ctx.out.info(`left out (secrets stay on this machine): ${packed.skipped.env.join(", ")}`);
@@ -14285,20 +14532,36 @@ async function uploadAndBuild(ctx, api, dir, serviceId, scopes) {
     if (missing.length) ctx.out.warn(`the browser code reads these variables, and they are not set on Figala, so this build has no value for them: ${missing.join(", ")}`);
     if (packed.skipped.symlinks.length) ctx.out.warn(`symbolic links are not uploaded: ${packed.skipped.symlinks.slice(0, 5).join(", ")}${packed.skipped.symlinks.length > 5 ? " \u2026" : ""}`);
     ctx.out.info(`uploading ${packed.files} files (${size(packed.bytes)})\u2026`);
-    const up = (await api.request("POST", `/v1/services/${serviceId}/uploads`, { raw: readFileSync8(packed.file), contentType: "application/gzip" })).data;
-    const b2 = (await api.request("POST", `/v1/services/${serviceId}/builds`, { body: { upload_id: up.id, deploy: true } })).data;
+    const up = (await api.request("POST", `/v1/services/${serviceId}/uploads`, { raw: readFileSync9(packed.file), contentType: "application/gzip" })).data;
+    const b2 = (await api.request("POST", `/v1/services/${serviceId}/builds`, { body: { upload_id: up.id, deploy: true, ...others.length ? { with_services: others } : {} } })).data;
+    const also = b2.also ?? [];
+    if (also.length) ctx.out.info(`the same folder also deploys: ${also.map((x) => x.service).join(", ")}`);
     return {
       upload: { id: up.id, sha256: packed.sha256, bytes: packed.bytes, files: packed.files },
       build_id: b2.id,
       deployment_id: b2.deployment_id,
       cold: b2.cold_start ?? null,
+      ...also.length ? { also } : {},
       ...missing.length ? { variables_not_set: missing } : {}
     };
   } finally {
     rmSync4(packed.dir, { recursive: true, force: true });
   }
 }
-async function finish(ctx, api, r, flags, extra) {
+async function waitOthers(ctx, api, also, timeoutSec) {
+  const until = Date.now() + timeoutSec * 1e3, done = [];
+  for (const x of also) {
+    if (!x.deployment_id) {
+      done.push({ service: x.service, deployment_id: null, status: "not_started", ...x.error ? { reason: x.error } : {} });
+      continue;
+    }
+    ctx.out.info(`waiting for ${x.service}`);
+    const d = await waitDeployment(ctx, api, x.deployment_id, Math.max(30, Math.round((until - Date.now()) / 1e3)));
+    done.push({ service: x.service, deployment_id: x.deployment_id, build_id: x.build_id, status: d.status, ...d.status === "live" ? {} : { reason: d.failure?.message ?? d.hint?.message ?? d.reason ?? null } });
+  }
+  return { done, bad: done.filter((x) => x.status !== "live" && x.status !== "superseded") };
+}
+async function finish(ctx, api, { setup, ...r }, flags, extra) {
   const sandbox = extra.sandbox;
   if (!flags.wait) {
     const claim3 = sandbox ? await claimPart(ctx, api, sandbox) : null;
@@ -14313,12 +14576,15 @@ async function finish(ctx, api, r, flags, extra) {
     const unset = r.variables_not_set?.length ? `The page was built without ${r.variables_not_set.join(", ")}. ${setHint(r.variables_not_set, !sandbox, extra.service?.name)}, then deploy again.` : null;
     const claim3 = sandbox ? await claimPart(ctx, api, sandbox) : null;
     const answer = sandbox ? null : await firstAnswer(extra.url, ctx.fetch, ctx.sleep);
-    const next = [unset, answer && answer.status !== 404 ? answer.fix : null, claim3 ? `${claim3.say} For a new link run \`figala claim\`.` : null].filter(Boolean).join(" ");
+    const missing = answer && answer.status >= 500 && setup ? await setup().catch(() => []) : [];
+    const others = r.also?.length ? await waitOthers(ctx, api, r.also, flags.timeoutSec) : null;
+    const failed = others?.bad.length ? `${others.bad.map((x) => `${x.service} is not live (${x.status}${x.reason ? `: ${x.reason}` : ""})`).join("; ")}. Read why with \`figala logs --service ${others.bad[0].service}\` or \`figala status\`, fix it, and deploy again.` : null;
+    const next = [failed, unset, ...missing.length ? missing : [answer && answer.status !== 404 ? answer.fix : null], claim3 ? `${claim3.say} For a new link run \`figala claim\`.` : null].filter(Boolean).join(" ");
     ctx.out.result(
-      { status: "live", ...r, ...extra, ...d.hint ? { hint: d.hint } : {}, ...answer ? { first_answer: answer } : {}, ...claim3?.data, ...next ? { next_step: next } : {} },
-      [extra.url ? `Live: ${extra.url}` : `Live: ${extra.service?.name ?? "the service"} is running (it has no web address).`, ...d.hint ? [`${d.hint.message} ${d.hint.fix[0]}`] : [], ...answer ? [`${answer.message} ${answer.fix}`] : [], ...unset ? [unset] : [], ...claim3?.text ?? []].join("\n")
+      { status: "live", ...r, ...extra, ...others ? { also: others.done } : {}, ...typeof d.cold_build === "boolean" ? { cold: d.cold_build } : {}, ...d.stages ? { stages: d.stages } : {}, ...d.hint ? { hint: d.hint } : {}, ...d.security ? { security: d.security } : {}, ...answer ? { first_answer: answer } : {}, ...claim3?.data, ...next ? { next_step: next } : {} },
+      [extra.url ? `Live: ${extra.url}` : `Live: ${extra.service?.name ?? "the service"} is running (it has no web address).`, ...others?.done.some((x) => x.status === "live") ? [`Live too: ${others.done.filter((x) => x.status === "live").map((x) => x.service).join(", ")}.`] : [], ...failed ? [failed] : [], ...tookLine(d.stages) ? [tookLine(d.stages)] : [], ...d.security ? [`${d.security.message} ${d.security.url}`] : [], ...d.hint ? [`${d.hint.message} ${d.hint.fix[0]}`] : [], ...answer ? [`${answer.message} ${missing.length ? missing.join(" ") : answer.fix}`] : [], ...unset ? [unset] : [], ...claim3?.text ?? []].join("\n")
     );
-    return EXIT.ok;
+    return failed ? EXIT.error : EXIT.ok;
   }
   if (d.not_answering) {
     throw new CliError(d.hint.message, EXIT.error, {
@@ -14349,11 +14615,12 @@ async function finish(ctx, api, r, flags, extra) {
     next_step: d.status === "superseded" ? "A newer deployment of this service replaced this one, nothing is broken: follow the newer one with `figala status`." : ex?.fix?.[0] ?? (r.build_id ? `Read the build log: figala logs --build ${r.build_id}.` : "Read the log: figala logs.")
   });
 }
-async function deployAsSandbox(ctx, dir, flags) {
+async function deployAsSandbox(ctx, dir, flags, client2) {
   await sandboxState(ctx);
   if (ctx.link?.claimed) throw claimedError();
   if (ctx.link && (ctx.link.api ?? ctx.apiBase) === ctx.apiBase) throw needLogin("this folder belongs to a project in a Figala account; deploying to it needs sign-in");
   let s3 = ctx.sandbox && new Date(ctx.sandbox.expires_at).getTime() > Date.now() + 6e4 ? ctx.sandbox : null;
+  const first = !s3;
   let api = s3 ? ctx.sandboxApi() : null;
   if (!s3 || !api) {
     const anon = new Api({ base: ctx.apiBase, auth: { kind: "none" }, userAgent: ctx.userAgent, fetch: ctx.fetch });
@@ -14379,22 +14646,22 @@ async function deployAsSandbox(ctx, dir, flags) {
     if (ctx.interactive) ctx.out.info("Have an account? Stop with Ctrl+C, run `figala login`, then deploy again: the app goes straight into it.");
     api = new Api({ base: ctx.apiBase, auth: { kind: "sandbox", bearer: s3.token }, userAgent: ctx.userAgent, fetch: ctx.fetch });
   }
-  const config2 = await applyToml(ctx, api, dir, s3.project_id);
+  const config2 = await applyToml(ctx, api, dir, s3.project_id) ?? (first ? await applySigns(ctx, api, dir, s3.project_id, client2) : null);
   const svc = config2 ? pickService(await overview(api, s3.project_id), flags.service, s3.service_id) : { id: s3.service_id, name: "web", environment_id: s3.environment_id };
   const r = await run(ctx, api, dir, s3.project_id, svc, config2, true);
   return { api, r, extra: { service: { id: svc.id, name: svc.name }, url: s3.url, ...configOut(config2), sandbox: { id: s3.id, expires_at: s3.expires_at, claimed: false } } };
 }
-var configOut = (c) => c ? { config: { applied: true, changes: c.changes, warnings: c.warnings } } : {};
+var configOut = (c) => !c ? {} : c.detected ? { set_up: c.detected, ...c.warnings.length ? { warnings: c.warnings } : {} } : { config: { applied: true, changes: c.changes, warnings: c.warnings } };
 async function deploy(ctx, flags) {
   const s3 = await startDeploy(ctx, flags);
   return finish(ctx, s3.api, s3.r, flags, s3.extra);
 }
-async function startDeploy(ctx, flags) {
+async function startDeploy(ctx, flags, client2 = "cli") {
   const dir = flags.dir ? resolve5(flags.dir) : ctx.root;
   if (!runsReadyImage(dir)) checkFolder(dir);
   const signed = await ctx.api();
-  if (signed.auth.kind === "sandbox") return deployWithSandboxToken(ctx, signed, dir, flags);
-  if (signed.auth.kind === "none") return deployAsSandbox(ctx, dir, flags);
+  if (signed.auth.kind === "sandbox") return deployWithSandboxToken(ctx, signed, dir, flags, client2);
+  if (signed.auth.kind === "none") return deployAsSandbox(ctx, dir, flags, client2);
   const before = ctx.link ? "none" : await sandboxState(ctx);
   const key = flags.project ?? ctx.link?.project_id ?? tomlProject(dir) ?? suggestProjectName(basename3(dir));
   if (!key) throw new CliError("cannot derive a project name from the folder", EXIT.usage, { next_step: "Pass --project <name>." });
@@ -14418,21 +14685,22 @@ async function startDeploy(ctx, flags) {
     if (made.data?.payment_required) ctx.out.info(`${plan} needs a subscription: the project runs on the free plan now; the checkout moves it to ${plan}: ${made.data.checkout_url}`);
   }
   writeLink(ctx.root, { project_id: p2.id, ...api.auth.org ? { org_id: api.auth.org } : {}, api: ctx.apiBase });
-  const config2 = await applyToml(ctx, api, dir, p2.id);
+  let config2 = await applyToml(ctx, api, dir, p2.id);
   let o = await overview(api, p2.id);
   if (!o.services.length && !flags.service && !flags.env) {
-    await api.request("POST", `/v1/projects/${p2.id}/services`, { body: { name: "web", type: "web", primary: true } });
+    config2 ??= await applySigns(ctx, api, dir, p2.id, client2);
+    if (!config2?.detected) await api.request("POST", `/v1/projects/${p2.id}/services`, { body: { name: "web", type: "web", primary: true } });
     o = await overview(api, p2.id);
   }
   const env = flags.env ? pickEnvironment(o, flags.env) : null;
   const svc = env ? pickService({ ...o, services: o.services.filter((s3) => s3.environment_id === env.id) }, flags.service) : pickService(o, flags.service, ctx.link?.service_id);
-  const r = await run(ctx, api, dir, o.id, svc, config2);
+  const r = { ...await run(ctx, api, dir, o.id, svc, config2, false, flags.service ? [] : siblings(dir, o, svc)), setup: () => missingSetup(api, dir, o.id, svc) };
   return { api, r, extra: { project: { id: o.id, slug: o.slug }, service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), ...configOut(config2), ...note ? { note } : {} } };
 }
 async function askSecond(ctx, api, name) {
-  const { claimed: _2, ...link2 } = ctx.link;
-  const mine = await locateProject(api, link2.project_id);
-  writeLink(ctx.root, link2);
+  const { claimed: _2, ...link3 } = ctx.link;
+  const mine = await locateProject(api, link3.project_id);
+  writeLink(ctx.root, link3);
   if (!mine) return;
   throw new CliError(`this folder's app is already the project ${mine.project.slug}: it was deployed before sign-in and claimed`, EXIT.usage, {
     code: "project.already_claimed",
@@ -14442,24 +14710,51 @@ async function askSecond(ctx, api, name) {
   });
 }
 async function applyToml(ctx, api, dir, projectId) {
-  const file = join7(dir, "figala.toml");
+  const file = join8(dir, "figala.toml");
   if (!existsSync7(file)) return null;
   const a = (await api.request(
     "PUT",
     `/v1/projects/${projectId}/config`,
-    { raw: new TextEncoder().encode(readFileSync8(file, "utf8")), contentType: "application/toml" }
+    { raw: new TextEncoder().encode(readFileSync9(file, "utf8")), contentType: "application/toml", query: { with_deploy: "true" } }
   )).data;
   for (const c of a.changes ?? []) ctx.out.info(`figala.toml: ${c}`);
   for (const w2 of a.warnings ?? []) ctx.out.info(`figala.toml (warning): ${w2}`);
   return { applied: true, changes: a.changes ?? [], warnings: a.warnings ?? [], deployments: a.deployments ?? [], image_errors: a.image_errors ?? [] };
 }
-async function deployWithSandboxToken(ctx, api, dir, flags) {
+async function applySigns(ctx, api, dir, projectId, client2) {
+  const signs = await folderSigns(dir), toml = setupToml(signs);
+  if (!toml) return null;
+  const predeploy = signs.migration?.sure ? signs.migration.command : null;
+  try {
+    const a = (await api.request("PUT", `/v1/projects/${projectId}/config`, { raw: new TextEncoder().encode(toml), contentType: "application/toml", query: { with_deploy: "true" } })).data;
+    const notes = signNotes(signs, { database_url: true, predeploy }, client2);
+    ctx.out.info(`a Postgres database is created for the app (${signs.database.from}); its address is in DATABASE_URL`);
+    if (predeploy) ctx.out.info(`before each new version goes live, \`${predeploy}\` runs (${signs.migration.from})`);
+    for (const n of notes) ctx.out.warn(n);
+    return { detected: { database: signs.database.from, predeploy }, applied: true, changes: a.changes ?? [], warnings: notes, deployments: [], image_errors: [] };
+  } catch (e) {
+    if (!(e instanceof CliError) || Number(e.data?.status ?? 0) >= 500) throw e;
+    ctx.out.warn(`the app asks for Postgres (${signs.database.from}), and it could not be created: ${e.message}`);
+    return null;
+  }
+}
+async function missingSetup(api, dir, projectId, svc) {
+  const signs = await folderSigns(dir);
+  if (!signs.database && !signs.migration && !signs.sql_folder) return [];
+  const [s3, missing] = await Promise.all([
+    api.request("GET", `/v1/services/${svc.id}`).then((r) => r.data),
+    notSet(api, ["DATABASE_URL"], [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], `/v1/projects/${projectId}/variables`])
+  ]);
+  return signNotes(signs, { database_url: !missing.length, predeploy: s3.predeploy_cmd ?? null, config_file: existsSync7(join8(dir, "figala.toml")) }, "cli");
+}
+async function deployWithSandboxToken(ctx, api, dir, flags, client2) {
   const me2 = (await api.request("GET", "/v1/me")).data;
   const projectId = me2?.auth?.project_ids?.[0];
   if (!projectId) throw claimedError();
   const id = String(me2.auth.token_id ?? "").replace(/^sandbox:/, "");
   const config2 = await applyToml(ctx, api, dir, projectId);
-  const o = await overview(api, projectId);
+  let o = await overview(api, projectId);
+  if (!config2 && !flags.service && o.services.length === 1 && !o.services[0].last_deployment && !o.services[0].live_deployment_id && await applySigns(ctx, api, dir, projectId, client2)) o = await overview(api, projectId);
   const svc = pickService(o, flags.service);
   const r = await run(ctx, api, dir, projectId, svc, config2, true);
   return { api, r, extra: { service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), ...configOut(config2), sandbox: { id, project_id: projectId, claimed: false } } };
@@ -14514,8 +14809,9 @@ async function logs(ctx, flags) {
   );
   return EXIT.ok;
 }
+var buildLine = (l) => l.time ? `${l.time.slice(11, 19)} ${l.t}` : l.t;
 function printLine(ctx, l) {
-  ctx.out.result(l, l.t !== void 0 ? l.t : `${l.time} ${l.pod} ${l.message}`);
+  ctx.out.result(l, l.t !== void 0 ? buildLine({ ...l, t: l.t }) : `${l.time} ${l.pod} ${l.message}`);
 }
 async function buildLogs(ctx, api, svc, id, follow2) {
   let buildId = id;
@@ -14541,12 +14837,12 @@ async function buildLogs(ctx, api, svc, id, follow2) {
     else ctx.out.info(`build ${buildId}: ${status2}`);
     return status2 === "failed" ? EXIT.error : EXIT.ok;
   }
-  ctx.out.result({ build_id: buildId, status: status2, lines }, lines.map((l) => l.t).join("\n"));
+  ctx.out.result({ build_id: buildId, status: status2, lines }, lines.map(buildLine).join("\n"));
   return EXIT.ok;
 }
 
 // src/commands/buckets.ts
-import { existsSync as existsSync8, readFileSync as readFileSync9, statSync as statSync2, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync8, readFileSync as readFileSync10, statSync as statSync3, writeFileSync as writeFileSync4 } from "node:fs";
 import { basename as basename4, extname, resolve as resolve6 } from "node:path";
 var listBuckets = async (api, projectId) => (await api.request("GET", `/v1/projects/${projectId}/buckets`)).data ?? [];
 function pickBucket(list3, name, project3) {
@@ -14637,21 +14933,21 @@ async function buckets(ctx, args, flags) {
       if (existsSync8(file) && !flags.force) throw new CliError(`${flags.out ?? basename4(a)} already exists`, EXIT.usage, { code: "file.exists", next_step: "Pass --out <file> for another name, or --force to overwrite." });
       const res = await ctx.fetch(l.url);
       if (!res.ok) throw new CliError(res.status === 404 ? `no file ${a} in ${s3.name}` : `the file storage answered ${res.status}`, EXIT.error, { code: res.status === 404 ? "bucket.object_not_found" : "bucket.storage_unavailable", next_step: `List the files: \`figala buckets files ${s3.name}\`.` });
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      writeFileSync4(file, bytes);
-      ctx.out.result({ bucket: s3.name, key: a, file, bytes: bytes.length }, `${a} (${size2(bytes.length)}) saved to ${file}`);
+      const bytes2 = new Uint8Array(await res.arrayBuffer());
+      writeFileSync4(file, bytes2);
+      ctx.out.result({ bucket: s3.name, key: a, file, bytes: bytes2.length }, `${a} (${size2(bytes2.length)}) saved to ${file}`);
       return EXIT.ok;
     }
     case "put": {
       if (!name || !a) throw new UsageError(USAGE2);
       const s3 = pickBucket(list3, name, project3.slug), file = resolve6(ctx.options.cwd ?? process.cwd(), a);
-      if (!existsSync8(file) || !statSync2(file).isFile()) throw new CliError(`no such file: ${a}`, EXIT.usage, { code: "file.missing" });
-      if (statSync2(file).size > PUT_MAX) throw new CliError("one file is at most 1 GB here", EXIT.usage, { code: "file.too_large", next_step: "Use an S3 client with the bucket's credentials for larger files." });
+      if (!existsSync8(file) || !statSync3(file).isFile()) throw new CliError(`no such file: ${a}`, EXIT.usage, { code: "file.missing" });
+      if (statSync3(file).size > PUT_MAX) throw new CliError("one file is at most 1 GB here", EXIT.usage, { code: "file.too_large", next_step: "Use an S3 client with the bucket's credentials for larger files." });
       const key = !b2 ? basename4(file) : b2.endsWith("/") ? `${b2.replace(/^\/+/, "")}${basename4(file)}` : b2.replace(/^\/+/, "");
-      const l = await fileLink(api, s3.id, key, true), bytes = readFileSync9(file);
-      const res = await ctx.fetch(l.url, { method: "PUT", headers: { "content-type": typeOf(key) }, body: bytes });
+      const l = await fileLink(api, s3.id, key, true), bytes2 = readFileSync10(file);
+      const res = await ctx.fetch(l.url, { method: "PUT", headers: { "content-type": typeOf(key) }, body: bytes2 });
       if (!res.ok) throw new CliError(`the file storage answered ${res.status}`, EXIT.error, { code: "bucket.storage_unavailable", retryable: true, next_step: "Try again." });
-      ctx.out.result({ bucket: s3.name, key, bytes: bytes.length, ...s3.public_url ? { url: `${s3.public_url.replace(/\/$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}` } : {} }, `${key} (${size2(bytes.length)}) uploaded to ${s3.name}.`);
+      ctx.out.result({ bucket: s3.name, key, bytes: bytes2.length, ...s3.public_url ? { url: `${s3.public_url.replace(/\/$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}` } : {} }, `${key} (${size2(bytes2.length)}) uploaded to ${s3.name}.`);
       return EXIT.ok;
     }
     case "delete": {
@@ -14856,12 +15152,12 @@ function clientCommand(engine, c, port, extra) {
 }
 async function runClient(base, choices) {
   for (const c of choices) {
-    const code = await new Promise((resolve12) => {
+    const code2 = await new Promise((resolve12) => {
       const child = spawn2(c.cmd, c.args, { stdio: "inherit", env: { ...base, ...c.env } });
       child.on("error", (e) => resolve12(e.code === "ENOENT" ? "missing" : 1));
-      child.on("exit", (code2, signal) => resolve12(code2 ?? (signal ? 128 : 1)));
+      child.on("exit", (code3, signal) => resolve12(code3 ?? (signal ? 128 : 1)));
     });
-    if (code !== "missing") return code;
+    if (code2 !== "missing") return code2;
   }
   throw new CliError(
     `no database client found (${choices.map((c) => c.cmd).join(" or ")})`,
@@ -14911,10 +15207,12 @@ async function db(ctx, sub, args, flags, tail = []) {
       return EXIT.ok;
     }
     case "create": {
+      if (args[0] && flags.name && args[0] !== flags.name) throw new UsageError(`two names: ${args[0]} and --name ${flags.name}`);
+      const name = args[0] ?? flags.name;
       const { api, env } = await envDatabases(ctx, flags);
       const version2 = flags.version === void 0 ? void 0 : Number(flags.version);
       let d = (await api.request("POST", `/v1/environments/${env.id}/databases`, { body: {
-        ...flags.name ? { name: flags.name } : {},
+        ...name ? { name } : {},
         ...flags.engine ? { engine: flags.engine } : {},
         ...version2 ? { version: version2 } : {},
         ...flags.extension.length ? { extensions: flags.extension } : {}
@@ -14988,9 +15286,9 @@ ${table(b2.backups ?? [], Object.keys((b2.backups ?? [])[0] ?? {}).slice(0, 5))}
       if (!id) throw new UsageError("usage: figala db swap <restore id>");
       const api = await signedIn(ctx);
       const r0 = (await api.request("GET", `/v1/restores/${id}`)).data;
-      await confirm(ctx, { yes: flags.yes, action: "swap the restored cluster in (the current one is deleted; its backup stays restorable within the plan's window)", name: id });
+      await confirm(ctx, { yes: flags.yes, action: "swap the restored cluster in (the current one is deleted, its backup stays restorable within the plan's window; the services that connect to it restart)", name: id });
       const r = (await api.request("POST", `/v1/restores/${id}/swap`)).data;
-      ctx.out.result(r, `Swapping restore ${id} (from ${r0.status}); the address and DATABASE_URL stay the same.`);
+      ctx.out.result(r, `Swapping restore ${id} (from ${r0.status}); the address and DATABASE_URL stay the same, and the services that connect to it restart by themselves. The status is in: figala db restores`);
       return EXIT.ok;
     }
     case "cancel": {
@@ -15129,6 +15427,7 @@ function nextFor(d, c = null) {
   if (d.status === "active") return null;
   if (d.status === "pending_dns" || d.status === "pending_verification") return `${dnsStep(c)} Then run \`figala domains verify ${d.hostname}\`; the platform also checks on its own.`;
   if (d.status === "failed") return `${d.reason_text ?? "The domain failed."} Fix the records, then \`figala domains verify ${d.hostname}\`.`;
+  if (d.reason === "cutover.ready") return `${d.reason_text} Then check with \`figala domains status ${d.hostname}\`.`;
   return `The certificate is on its way; check with \`figala domains status ${d.hostname}\`.`;
 }
 async function domains(ctx, sub, args, flags) {
@@ -15179,7 +15478,8 @@ ${next}` : ""}`
       const next = nextFor(d, c);
       ctx.out.result(
         { ...d, ...dnsFields(c, d.records), ...next ? { next_step: next } : {} },
-        `${d.hostname}: ${d.status}${d.reason_text ? ` (${d.reason_text})` : ""}${d.status !== "active" && d.records.length ? `
+        `${d.hostname}: ${d.status}${d.reason_text ? ` (${d.reason_text})` : ""}${d.status !== "active" && d.detail ? `
+what DNS answers now: ${d.detail}` : ""}${d.status !== "active" && d.records.length ? `
 ${recordsText(d.records)}${noteLines(c, d.records)}` : ""}${next ? `
 ${next}` : ""}`
       );
@@ -15240,28 +15540,281 @@ async function checkNameCmd(ctx, nev) {
 }
 
 // src/commands/resume.ts
+async function waitAwake(ctx, api, projectId, limit) {
+  const o = (await api.request("GET", `/v1/projects/${projectId}`)).data;
+  const w2 = await waitAnswer(o.url, ctx.outside ?? ctx.fetch, ctx.sleep, limit);
+  return w2 ? { url: o.url, ...w2 } : null;
+}
 async function resumeCmd(ctx, flags) {
   const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
   const r = (await api.request("POST", `/v1/projects/${project3.id}/resume`)).data;
+  if (r.awake && !flags.noWait) ctx.out.info(`${project3.slug}: resumed, the app is starting...`);
+  const w2 = r.awake && !flags.noWait ? await waitAwake(ctx, api, project3.id) : null;
+  const slow = `It is still starting: \`figala status --project ${project3.slug}\` and \`figala logs --project ${project3.slug}\` show what it does.`;
   ctx.out.result(
-    { project: project3.slug, ...r },
-    r.awake ? `${project3.slug}: resumed, the app is waking up.` : `${project3.slug}: resumed; it wakes with the first visit (the account's awake hours of the month are used up).`
+    { project: project3.slug, ...r, ...w2 ?? {}, ...r.awake && !w2?.answers ? { next_step: slow } : {} },
+    r.awake ? w2?.answers ? `${project3.slug}: resumed, and ${w2.url} answers (${w2.waited_seconds} s).` : `${project3.slug}: resumed. ${slow}` : `${project3.slug}: resumed; it wakes with the first visit (the account's awake hours of the month are used up).`
   );
+  return EXIT.ok;
+}
+
+// src/commands/manage.ts
+import { existsSync as existsSync9, readFileSync as readFileSync11 } from "node:fs";
+import { join as join9, resolve as resolve8 } from "node:path";
+async function pauseCmd(ctx, flags) {
+  const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
+  await confirm(ctx, { yes: flags.yes, action: `pause ${project3.slug} (the app, its jobs and its database stop; the data stays)`, name: project3.slug });
+  const r = (await api.request("POST", `/v1/projects/${project3.id}/pause`)).data;
+  ctx.out.result(
+    { project: project3.slug, ...r, next_step: "Bring it back with `figala resume`." },
+    `${project3.slug} is paused. Resume it with \`figala resume\`. If nobody does, it is deleted on ${r.deletion_date}, after two emails.`
+  );
+  return EXIT.ok;
+}
+var orgId = async (api) => {
+  const id = (await api.request("GET", "/v1/me")).data?.organization?.id;
+  if (!id) throw new CliError("no organization is selected", EXIT.usage, { code: "org.not_selected", next_step: "`figala orgs` lists them, `figala orgs use <slug>` sets the default (or pass --org)." });
+  return id;
+};
+var listTransfers = async (api) => (await api.request("GET", `/v1/orgs/${await orgId(api)}/transfers`)).data ?? [];
+var party = (t3) => t3.to?.slug ?? t3.to?.name ?? t3.to_email ?? "";
+var TRANSFER = "usage: figala transfer <organization|email> [--note <text>] [--project <p>] --yes | figala transfer list | figala transfer cancel <id>";
+async function transferCmd(ctx, args, flags) {
+  const [first, second] = args;
+  if (!first) throw new UsageError(TRANSFER);
+  if (first === "list") {
+    const l = await listTransfers(await signedIn(ctx));
+    ctx.out.result({ transfers: l }, table(
+      l.map((t3) => ({ id: t3.id, project: t3.project.slug, direction: t3.direction ?? "", to: party(t3), status: t3.status, expires: t3.expires_at.slice(0, 10) })),
+      ["id", "project", "direction", "to", "status", "expires"]
+    ) || "No transfers.");
+    return EXIT.ok;
+  }
+  if (first === "cancel") {
+    if (!second) throw new UsageError(TRANSFER);
+    await (await signedIn(ctx)).request("DELETE", `/v1/transfers/${encodeURIComponent(second)}`);
+    ctx.out.result({ canceled: second }, "The offer is withdrawn.");
+    return EXIT.ok;
+  }
+  if (second) throw new UsageError(`one receiver, not "${first}" and "${second}"; for the project write --project. ${TRANSFER}`);
+  const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
+  await confirm(ctx, { yes: flags.yes, action: `offer the project ${project3.slug} to ${first} (they get an email; after they accept, it is theirs and they pay for it)`, name: project3.slug });
+  const r = (await api.request("POST", `/v1/projects/${project3.id}/transfer`, { body: { to: first, ...flags.note ? { note: flags.note } : {} } })).data;
+  ctx.out.result(
+    { transfer: r, next_step: `Give accept_url to the receiver. Withdraw it with \`figala transfer cancel ${r.id}\`.` },
+    `Offered ${project3.slug} to ${first}, open until ${r.expires_at.slice(0, 10)}.
+Link for the receiver: ${r.accept_url}
+Withdraw: figala transfer cancel ${r.id}`
+  );
+  return EXIT.ok;
+}
+async function configCmd(ctx, args, flags) {
+  const [sub = "show", file] = args;
+  const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
+  if (sub === "show") {
+    const c = (await api.request("GET", `/v1/projects/${project3.id}/config`)).data;
+    if (flags.json || ctx.env.FIGALA_OUTPUT === "json") ctx.out.result({ project: project3.slug, ...c });
+    else ctx.out.text(c.toml.trimEnd());
+    return EXIT.ok;
+  }
+  if (sub === "apply") {
+    const path = file ? resolve8(ctx.options.cwd ?? process.cwd(), file) : join9(ctx.root, "figala.toml");
+    if (!existsSync9(path)) throw new CliError(`no such file: ${file ?? "figala.toml"}`, EXIT.usage, { code: "config.file_missing", next_step: "Write the live settings to a file first: `figala config show > figala.toml`." });
+    const r = (await api.request(
+      "PUT",
+      `/v1/projects/${project3.id}/config`,
+      { raw: new Uint8Array(readFileSync11(path)), contentType: "application/toml", query: flags.dryRun ? { dry_run: "true" } : {} }
+    )).data;
+    const n = r.changes?.length ?? 0;
+    const next = flags.dryRun ? "Nothing was changed. Apply it without --dry-run." : r.requires === "none" || !r.requires ? null : r.requires === "rebuild" ? "Run `figala deploy` to build with the new settings." : "Run `figala redeploy` to start with the new settings.";
+    ctx.out.result(
+      { project: project3.slug, dry_run: flags.dryRun, ...r, ...next ? { next_step: next } : {} },
+      [n ? `${flags.dryRun ? "Would change" : "Changed"}: ${n} setting${n === 1 ? "" : "s"}.` : "Nothing to change.", ...(r.changes ?? []).map((c) => `  ${c}`), ...(r.warnings ?? []).map((w2) => `  warning: ${w2}`), ...next ? [next] : []].join("\n")
+    );
+    return EXIT.ok;
+  }
+  throw new UsageError("usage: figala config [show | apply [<file>] [--dry-run]] [--project <p>]");
+}
+var readNotifications = async (api) => {
+  const org = await orgId(api);
+  return { org, n: (await api.request("GET", `/v1/orgs/${org}/notifications`)).data };
+};
+function pickChannel(n, key) {
+  if (key === "email") return "email";
+  const byId = n.channels.find((c) => c.id === key);
+  if (byId) return byId.id;
+  const byKind = n.channels.filter((c) => c.kind === key || c.label === key);
+  if (byKind.length === 1) return byKind[0].id;
+  throw new CliError(byKind.length ? `more than one ${key} channel: pass the id` : `no notification channel ${key}`, EXIT.usage, {
+    code: "notification.channel_not_found",
+    channels: ["email", ...n.channels.map((c) => `${c.id} (${c.kind})`)],
+    next_step: "List them with `figala notifications`."
+  });
+}
+function eventGroup(n, event) {
+  const row = n.rows.find((r) => r.key === event || r.events.includes(event));
+  if (!row) throw new CliError(`no such event: ${event}`, EXIT.usage, { code: "notification.unknown_event", events: n.rows.flatMap((r) => r.events), next_step: "Pick one of these events." });
+  return row.events;
+}
+var NOTIFY = "usage: figala notifications [list | connect slack|discord --stdin | connect telegram [--group] | test <id> | remove <id> | on|off <event> --channel <id|email>]";
+async function notificationsCmd(ctx, args, flags) {
+  const [sub = "list", what] = args;
+  const api = await signedIn(ctx);
+  const { org, n } = await readNotifications(api);
+  const label = (id) => id === "email" ? "email" : n.channels.find((c) => c.id === id)?.kind ?? id;
+  switch (sub) {
+    case "list":
+      ctx.out.result(n, [
+        table([{ id: "email", kind: "email", status: "active", label: `${n.email.recipients} recipient${n.email.recipients === 1 ? "" : "s"}` }, ...n.channels.map((c) => ({ id: c.id, kind: c.kind, status: c.status, label: c.label ?? "" }))], ["id", "kind", "status", "label"]),
+        table(n.rows.map((r) => ({ events: r.events.join(", "), goes_to: [...new Set((n.rules[r.events[0]] ?? []).map(label))].join(", ") || "nobody" })), ["events", "goes_to"])
+      ].join("\n\n"));
+      return EXIT.ok;
+    case "connect": {
+      if (what !== "slack" && what !== "discord" && what !== "telegram") throw new UsageError(NOTIFY);
+      let url2;
+      if (what !== "telegram") {
+        if (!flags.stdin) throw new CliError(`the ${what} webhook address comes from stdin`, EXIT.usage, { code: "notification.url_from_stdin", next_step: `figala notifications connect ${what} --stdin < webhook-url.txt` });
+        url2 = (await ctx.readStdin()).trim();
+      }
+      const c = (await api.request("POST", `/v1/orgs/${org}/notification-channels`, { body: { kind: what, ...url2 ? { url: url2 } : {}, ...flags.group ? { group: true } : {} } })).data;
+      ctx.out.result(
+        { channel: c, ...c.connect_url ? { next_step: "The user opens connect_url in Telegram within 30 minutes and presses Start." } : {} },
+        c.connect_url ? `Open this in Telegram within 30 minutes and press Start: ${c.connect_url}` : `Connected: ${c.kind}${c.label ? ` (${c.label})` : ""}. A test message is on its way.`
+      );
+      return EXIT.ok;
+    }
+    case "test":
+    case "remove": {
+      if (!what) throw new UsageError(NOTIFY);
+      const id = pickChannel(n, what);
+      if (id === "email") throw new UsageError("email is always on; it has no test and cannot be removed");
+      if (sub === "test") await api.request("POST", `/v1/notification-channels/${id}/test`);
+      else await api.request("DELETE", `/v1/notification-channels/${id}`);
+      ctx.out.result(sub === "test" ? { tested: id } : { removed: id }, sub === "test" ? "A test message is on its way." : `Removed: ${label(id)}.`);
+      return EXIT.ok;
+    }
+    case "on":
+    case "off": {
+      if (!what || !flags.channel) throw new UsageError(NOTIFY);
+      const channel = pickChannel(n, flags.channel), events = eventGroup(n, what);
+      const r = (await api.request("PATCH", `/v1/orgs/${org}/alert-rules`, { body: { events, channel, enabled: sub === "on" } })).data;
+      ctx.out.result({ events, channel, enabled: sub === "on", goes_to: r.rules?.[events[0]] ?? [] }, `${events.join(", ")}: ${sub} for ${label(channel)}.`);
+      return EXIT.ok;
+    }
+    default:
+      throw new UsageError(NOTIFY);
+  }
+}
+async function membersCmd(ctx) {
+  const api = await signedIn(ctx);
+  const m2 = (await api.request("GET", `/v1/orgs/${await orgId(api)}/members`)).data;
+  ctx.out.result({ ...m2, next_step: "Inviting, changing a role and removing need a signed-in person: Settings > Members in the dashboard." }, [
+    table(m2.members.map((x) => ({ name: x.name, email: x.email, role: x.role, two_step: x.two_factor ? "yes" : "no", last_seen: x.last_active_at?.slice(0, 10) ?? "" })), ["name", "email", "role", "two_step", "last_seen"]),
+    ...m2.invitations.length ? [`Invited:
+${table(m2.invitations.map((x) => ({ email: x.email, role: x.role, expires: x.expires_at.slice(0, 10) })), ["email", "role", "expires"])}`] : []
+  ].join("\n\n"));
+  return EXIT.ok;
+}
+
+// src/commands/account.ts
+async function readUsage(api) {
+  const u2 = (await api.request("GET", `/v1/orgs/${await orgId(api)}/usage`)).data;
+  const [y, m2] = u2.month.split("-").map(Number);
+  const near = u2.usage.flatMap((r) => ["build_minutes", "served_bytes", "log_bytes", "mail", "database_bytes"].flatMap((k2) => {
+    const v2 = r[k2];
+    return v2 && v2.limit && v2.used >= v2.limit * u2.warning_ratio ? [`${r.project_slug ?? "the organization"}: ${k2.replace("_", " ")} at ${Math.round(v2.used / v2.limit * 100)}%`] : [];
+  }));
+  if (u2.free && u2.free.awake_hours.used_hours >= u2.free.awake_hours.limit_hours * u2.warning_ratio) near.push(`free projects: awake hours at ${Math.round(u2.free.awake_hours.used_hours / u2.free.awake_hours.limit_hours * 100)}%`);
+  return { ...u2, resets_at: new Date(Date.UTC(y, m2, 1)).toISOString(), near_limit: near };
+}
+var bytes = (n, base) => {
+  let i = 0, v2 = n;
+  while (v2 >= base && i < 3) {
+    v2 /= base;
+    i++;
+  }
+  return `${i && v2 < 10 ? Math.round(v2 * 10) / 10 : Math.round(v2)} ${["B", "KB", "MB", "GB"][i]}`;
+};
+var of = (m2, f2) => !m2 ? "" : m2.limit === null ? f2(m2.used) : `${f2(m2.used)} of ${f2(m2.limit)}`;
+async function usageCmd(ctx) {
+  const u2 = await readUsage(await signedIn(ctx));
+  const n = (x) => String(Math.round(x * 10) / 10);
+  ctx.out.result(u2, [
+    `${u2.month}, until ${u2.resets_at.slice(0, 10)}`,
+    table(u2.usage.map((r) => ({
+      project: r.project_slug ?? `${(r.projects ?? []).join(", ")} (shared)`,
+      plan: r.plan,
+      build: of(r.build_minutes, n),
+      traffic: of(r.served_bytes, (x) => bytes(x, 1e3)),
+      logs: of(r.log_bytes, (x) => bytes(x, 1e3)),
+      email: of(r.mail, n),
+      database: of(r.database_bytes, (x) => bytes(x, 1024))
+    })), ["project", "plan", "build", "traffic", "logs", "email", "database"]) || "No projects.",
+    "Build in minutes, email in messages.",
+    ...u2.free ? [`Free projects: ${n(u2.free.awake_hours.used_hours)} of ${n(u2.free.awake_hours.limit_hours)} awake hours; ${u2.free.active_projects.used} of ${u2.free.active_projects.limit} active${u2.free.paused_projects ? `, ${u2.free.paused_projects} paused` : ""}.`] : [],
+    ...u2.near_limit.length ? [`Close to the limit: ${u2.near_limit.join("; ")}.`] : []
+  ].join("\n"));
+  return EXIT.ok;
+}
+var link = (ctx, org) => `${ctx.panel ?? ctx.apiBase.replace("://api.", "://")}/szamlazas?org=${encodeURIComponent(org)}&lap=szamlazas`;
+async function readBilling(ctx, api) {
+  const org = await orgId(api), manage_url = link(ctx, org);
+  let s3;
+  try {
+    s3 = (await api.request("GET", `/v1/orgs/${org}/subscription`)).data;
+  } catch (e) {
+    if (e instanceof CliError && /^auth\.(token_not_allowed|forbidden)$/.test(String(e.data?.code))) throw new CliError(e.message, e.exit, { ...e.data, manage_url, next_step: `Billing is for the owner, an admin or the billing role, signed in as themselves (figala login). The user reads it at ${manage_url}.` });
+    throw e;
+  }
+  const x = s3.subscription, live = !!x && !["canceled", "incomplete_expired"].includes(x.status);
+  const last = s3.invoices[0];
+  return {
+    plan: s3.plan_kind === "business" ? "business" : live && x.items.length ? "pro" : "free",
+    status: s3.status,
+    subscription: live ? {
+      status: x.status,
+      interval: x.interval,
+      renews_at: x.cancel_at ? null : x.current_period_end,
+      ends_at: x.cancel_at,
+      items: x.items.map((i) => ({ item: i.item, quantity: i.quantity, interval: i.interval, ...i.free ? { free: true } : {}, ...i.ends_at ? { ends_at: i.ends_at } : {} })),
+      pending_plan: x.pending_plan ? { plan: x.pending_plan.plan, effective_at: x.pending_plan.effective_at } : null
+    } : null,
+    pending_start: s3.pending_start ? { starts_at: s3.pending_start.starts_at, plan: s3.pending_start.plan } : null,
+    pending_payment: s3.pending_payment ? { pay_by: s3.pending_payment.pay_by, plan: s3.pending_payment.plan } : null,
+    overdue: s3.overdue,
+    last_invoice: last ? { number: last.number, status: last.status, total: last.total_gross / 100, currency: last.currency.toUpperCase(), paid_at: last.paid_at } : null,
+    manage_url,
+    next_step: `Paying, changing the plan, invoices and cancelling: the signed-in user at ${manage_url}. One project is cancelled in its own settings (plan: Free); it runs until the end of the paid period.`
+  };
+}
+var day = (s3) => s3?.slice(0, 10) ?? "";
+async function billingCmd(ctx) {
+  const b2 = await readBilling(ctx, await signedIn(ctx)), s3 = b2.subscription;
+  ctx.out.result(b2, [
+    !s3 ? "The free plan: nothing to pay." : `${b2.plan === "business" ? "Business" : "Pro"}, ${s3.interval === "year" ? "paid yearly" : "paid monthly"}: ${s3.ends_at ? `cancelled, ends on ${day(s3.ends_at)}` : `renews on ${day(s3.renews_at)}`}.`,
+    ...s3?.items.length ? [table(s3.items.map((i) => ({ item: i.item ?? "", quantity: String(i.quantity), billed: i.free ? "free" : i.interval ?? "" })), ["item", "quantity", "billed"])] : [],
+    ...s3?.pending_plan ? [`From ${day(s3.pending_plan.effective_at)}: ${s3.pending_plan.plan}.`] : [],
+    ...b2.pending_start ? [`Ordered: ${b2.pending_start.plan}, starts on ${day(b2.pending_start.starts_at)}.`] : [],
+    ...b2.pending_payment ? [`The first payment did not go through: pay by ${day(b2.pending_payment.pay_by)}.`] : [],
+    ...b2.overdue ? ["An invoice is unpaid."] : [],
+    ...b2.last_invoice ? [`Last invoice: ${b2.last_invoice.number ?? ""} ${b2.last_invoice.total.toFixed(2)} ${b2.last_invoice.currency}, ${b2.last_invoice.status}.`] : [],
+    `Pay, change the plan, download invoices, cancel: ${b2.manage_url}`
+  ].join("\n"));
   return EXIT.ok;
 }
 
 // src/commands/export.ts
 import { createWriteStream, mkdirSync as mkdirSync2 } from "node:fs";
-import { dirname as dirname2, join as join8, normalize, resolve as resolve8, sep } from "node:path";
+import { dirname as dirname2, join as join10, normalize, resolve as resolve9, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 async function download(ctx, e, dir) {
-  const root = resolve8(ctx.root, dir);
+  const root = resolve9(ctx.root, dir);
   const saved = [];
   for (const p2 of e.parts) {
     if (!p2.download_url) continue;
     const rel = normalize(p2.file).replace(/^(\.\.(\/|\\|$))+/, "");
-    const target4 = join8(root, rel);
+    const target4 = join10(root, rel);
     if (!target4.startsWith(root + sep)) throw new CliError(`unsafe file name in the export: ${p2.file}`, EXIT.error, { code: "export.unsafe_name" });
     mkdirSync2(dirname2(target4), { recursive: true });
     const res = await ctx.fetch(p2.download_url);
@@ -15486,163 +16039,6 @@ total: ${Object.entries(s3.totals ?? {}).map(([k2, n]) => `${k2} ${n}`).join(", 
   }
 }
 
-// src/commands/manage.ts
-import { existsSync as existsSync9, readFileSync as readFileSync10 } from "node:fs";
-import { join as join9, resolve as resolve9 } from "node:path";
-async function pauseCmd(ctx, flags) {
-  const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
-  await confirm(ctx, { yes: flags.yes, action: `pause ${project3.slug} (the app, its jobs and its database stop; the data stays)`, name: project3.slug });
-  const r = (await api.request("POST", `/v1/projects/${project3.id}/pause`)).data;
-  ctx.out.result(
-    { project: project3.slug, ...r, next_step: "Bring it back with `figala resume`." },
-    `${project3.slug} is paused. Resume it with \`figala resume\`. If nobody does, it is deleted on ${r.deletion_date}, after two emails.`
-  );
-  return EXIT.ok;
-}
-var orgId = async (api) => {
-  const id = (await api.request("GET", "/v1/me")).data?.organization?.id;
-  if (!id) throw new CliError("no organization is selected", EXIT.usage, { code: "org.not_selected", next_step: "`figala orgs` lists them, `figala orgs use <slug>` sets the default (or pass --org)." });
-  return id;
-};
-var listTransfers = async (api) => (await api.request("GET", `/v1/orgs/${await orgId(api)}/transfers`)).data ?? [];
-var party = (t3) => t3.to?.slug ?? t3.to?.name ?? t3.to_email ?? "";
-var TRANSFER = "usage: figala transfer <organization|email> [--note <text>] [--project <p>] --yes | figala transfer list | figala transfer cancel <id>";
-async function transferCmd(ctx, args, flags) {
-  const [first, second] = args;
-  if (!first) throw new UsageError(TRANSFER);
-  if (first === "list") {
-    const l = await listTransfers(await signedIn(ctx));
-    ctx.out.result({ transfers: l }, table(
-      l.map((t3) => ({ id: t3.id, project: t3.project.slug, direction: t3.direction ?? "", to: party(t3), status: t3.status, expires: t3.expires_at.slice(0, 10) })),
-      ["id", "project", "direction", "to", "status", "expires"]
-    ) || "No transfers.");
-    return EXIT.ok;
-  }
-  if (first === "cancel") {
-    if (!second) throw new UsageError(TRANSFER);
-    await (await signedIn(ctx)).request("DELETE", `/v1/transfers/${encodeURIComponent(second)}`);
-    ctx.out.result({ canceled: second }, "The offer is withdrawn.");
-    return EXIT.ok;
-  }
-  const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
-  await confirm(ctx, { yes: flags.yes, action: `offer the project ${project3.slug} to ${first} (they get an email; after they accept, it is theirs and they pay for it)`, name: project3.slug });
-  const r = (await api.request("POST", `/v1/projects/${project3.id}/transfer`, { body: { to: first, ...flags.note ? { note: flags.note } : {} } })).data;
-  ctx.out.result(
-    { transfer: r, next_step: `Give accept_url to the receiver. Withdraw it with \`figala transfer cancel ${r.id}\`.` },
-    `Offered ${project3.slug} to ${first}, open until ${r.expires_at.slice(0, 10)}.
-Link for the receiver: ${r.accept_url}
-Withdraw: figala transfer cancel ${r.id}`
-  );
-  return EXIT.ok;
-}
-async function configCmd(ctx, args, flags) {
-  const [sub = "show", file] = args;
-  const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
-  if (sub === "show") {
-    const c = (await api.request("GET", `/v1/projects/${project3.id}/config`)).data;
-    if (flags.json || ctx.env.FIGALA_OUTPUT === "json") ctx.out.result({ project: project3.slug, ...c });
-    else ctx.out.text(c.toml.trimEnd());
-    return EXIT.ok;
-  }
-  if (sub === "apply") {
-    const path = file ? resolve9(ctx.options.cwd ?? process.cwd(), file) : join9(ctx.root, "figala.toml");
-    if (!existsSync9(path)) throw new CliError(`no such file: ${file ?? "figala.toml"}`, EXIT.usage, { code: "config.file_missing", next_step: "Write the live settings to a file first: `figala config show > figala.toml`." });
-    const r = (await api.request(
-      "PUT",
-      `/v1/projects/${project3.id}/config`,
-      { raw: new Uint8Array(readFileSync10(path)), contentType: "application/toml", query: flags.dryRun ? { dry_run: "true" } : {} }
-    )).data;
-    const n = r.changes?.length ?? 0;
-    const next = flags.dryRun ? "Nothing was changed. Apply it without --dry-run." : r.requires === "none" || !r.requires ? null : r.requires === "rebuild" ? "Run `figala deploy` to build with the new settings." : "Run `figala redeploy` to start with the new settings.";
-    ctx.out.result(
-      { project: project3.slug, dry_run: flags.dryRun, ...r, ...next ? { next_step: next } : {} },
-      [n ? `${flags.dryRun ? "Would change" : "Changed"}: ${n} setting${n === 1 ? "" : "s"}.` : "Nothing to change.", ...(r.changes ?? []).map((c) => `  ${c}`), ...(r.warnings ?? []).map((w2) => `  warning: ${w2}`), ...next ? [next] : []].join("\n")
-    );
-    return EXIT.ok;
-  }
-  throw new UsageError("usage: figala config [show | apply [<file>] [--dry-run]] [--project <p>]");
-}
-var readNotifications = async (api) => {
-  const org = await orgId(api);
-  return { org, n: (await api.request("GET", `/v1/orgs/${org}/notifications`)).data };
-};
-function pickChannel(n, key) {
-  if (key === "email") return "email";
-  const byId = n.channels.find((c) => c.id === key);
-  if (byId) return byId.id;
-  const byKind = n.channels.filter((c) => c.kind === key || c.label === key);
-  if (byKind.length === 1) return byKind[0].id;
-  throw new CliError(byKind.length ? `more than one ${key} channel: pass the id` : `no notification channel ${key}`, EXIT.usage, {
-    code: "notification.channel_not_found",
-    channels: ["email", ...n.channels.map((c) => `${c.id} (${c.kind})`)],
-    next_step: "List them with `figala notifications`."
-  });
-}
-function eventGroup(n, event) {
-  const row = n.rows.find((r) => r.key === event || r.events.includes(event));
-  if (!row) throw new CliError(`no such event: ${event}`, EXIT.usage, { code: "notification.unknown_event", events: n.rows.flatMap((r) => r.events), next_step: "Pick one of these events." });
-  return row.events;
-}
-var NOTIFY = "usage: figala notifications [list | connect slack|discord --stdin | connect telegram [--group] | test <id> | remove <id> | on|off <event> --channel <id|email>]";
-async function notificationsCmd(ctx, args, flags) {
-  const [sub = "list", what] = args;
-  const api = await signedIn(ctx);
-  const { org, n } = await readNotifications(api);
-  const label = (id) => id === "email" ? "email" : n.channels.find((c) => c.id === id)?.kind ?? id;
-  switch (sub) {
-    case "list":
-      ctx.out.result(n, [
-        table([{ id: "email", kind: "email", status: "active", label: `${n.email.recipients} recipient${n.email.recipients === 1 ? "" : "s"}` }, ...n.channels.map((c) => ({ id: c.id, kind: c.kind, status: c.status, label: c.label ?? "" }))], ["id", "kind", "status", "label"]),
-        table(n.rows.map((r) => ({ events: r.events.join(", "), goes_to: [...new Set((n.rules[r.events[0]] ?? []).map(label))].join(", ") || "nobody" })), ["events", "goes_to"])
-      ].join("\n\n"));
-      return EXIT.ok;
-    case "connect": {
-      if (what !== "slack" && what !== "discord" && what !== "telegram") throw new UsageError(NOTIFY);
-      let url2;
-      if (what !== "telegram") {
-        if (!flags.stdin) throw new CliError(`the ${what} webhook address comes from stdin`, EXIT.usage, { code: "notification.url_from_stdin", next_step: `figala notifications connect ${what} --stdin < webhook-url.txt` });
-        url2 = (await ctx.readStdin()).trim();
-      }
-      const c = (await api.request("POST", `/v1/orgs/${org}/notification-channels`, { body: { kind: what, ...url2 ? { url: url2 } : {}, ...flags.group ? { group: true } : {} } })).data;
-      ctx.out.result(
-        { channel: c, ...c.connect_url ? { next_step: "The user opens connect_url in Telegram within 30 minutes and presses Start." } : {} },
-        c.connect_url ? `Open this in Telegram within 30 minutes and press Start: ${c.connect_url}` : `Connected: ${c.kind}${c.label ? ` (${c.label})` : ""}. A test message is on its way.`
-      );
-      return EXIT.ok;
-    }
-    case "test":
-    case "remove": {
-      if (!what) throw new UsageError(NOTIFY);
-      const id = pickChannel(n, what);
-      if (id === "email") throw new UsageError("email is always on; it has no test and cannot be removed");
-      if (sub === "test") await api.request("POST", `/v1/notification-channels/${id}/test`);
-      else await api.request("DELETE", `/v1/notification-channels/${id}`);
-      ctx.out.result(sub === "test" ? { tested: id } : { removed: id }, sub === "test" ? "A test message is on its way." : `Removed: ${label(id)}.`);
-      return EXIT.ok;
-    }
-    case "on":
-    case "off": {
-      if (!what || !flags.channel) throw new UsageError(NOTIFY);
-      const channel = pickChannel(n, flags.channel), events = eventGroup(n, what);
-      const r = (await api.request("PATCH", `/v1/orgs/${org}/alert-rules`, { body: { events, channel, enabled: sub === "on" } })).data;
-      ctx.out.result({ events, channel, enabled: sub === "on", goes_to: r.rules?.[events[0]] ?? [] }, `${events.join(", ")}: ${sub} for ${label(channel)}.`);
-      return EXIT.ok;
-    }
-    default:
-      throw new UsageError(NOTIFY);
-  }
-}
-async function membersCmd(ctx) {
-  const api = await signedIn(ctx);
-  const m2 = (await api.request("GET", `/v1/orgs/${await orgId(api)}/members`)).data;
-  ctx.out.result({ ...m2, next_step: "Inviting, changing a role and removing need a signed-in person: Settings > Members in the dashboard." }, [
-    table(m2.members.map((x) => ({ name: x.name, email: x.email, role: x.role, two_step: x.two_factor ? "yes" : "no", last_seen: x.last_active_at?.slice(0, 10) ?? "" })), ["name", "email", "role", "two_step", "last_seen"]),
-    ...m2.invitations.length ? [`Invited:
-${table(m2.invitations.map((x) => ({ email: x.email, role: x.role, expires: x.expires_at.slice(0, 10) })), ["email", "role", "expires"])}`] : []
-  ].join("\n\n"));
-  return EXIT.ok;
-}
-
 // src/commands/previews.ts
 async function previewEnvs(api, projectId) {
   return ((await api.request("GET", `/v1/projects/${projectId}/environments`)).data ?? []).filter((e) => e.kind === "preview");
@@ -15659,7 +16055,15 @@ async function previews(ctx, sub, args, flags, readStdin3) {
   switch (sub ?? "list") {
     case "list": {
       const rows = list3.map((e) => ({ name: e.name, pr: e.preview?.pr_number, status: e.preview?.status, fork: e.preview?.from_fork, sleeping: e.preview?.sleeping, protection: e.preview?.protection, title: e.preview?.title }));
-      ctx.out.result({ previews: list3 }, table(rows, ["name", "status", "sleeping", "protection", "title"]) || "No previews: open a pull request on the connected repository.");
+      const notes = list3.flatMap((e) => {
+        const c = e.preview?.config;
+        return c?.error ? [`${e.name}: not built. ${c.error.replace(/^plan: /, "").replaceAll("\n", "\n  ")}`] : (c?.left_out ?? []).map((x) => `${e.name}: not in the preview: ${x}`);
+      });
+      const broken = list3.filter((e) => e.preview?.config?.error && !e.preview.config.error.startsWith("plan: "));
+      ctx.out.result(
+        { previews: list3, ...broken.length ? { next_step: `Fix figala.toml on the branch of ${broken.map((e) => e.name).join(", ")} and push: production would refuse it after the merge.` } : {} },
+        [table(rows, ["name", "status", "sleeping", "protection", "title"]) || "No previews: open a pull request on the connected repository.", ...notes].join("\n")
+      );
       return EXIT.ok;
     }
     case "approve":
@@ -16439,16 +16843,16 @@ function cleanEnum(obj) {
 }
 function base64ToUint8Array(base642) {
   const binaryString = atob(base642);
-  const bytes = new Uint8Array(binaryString.length);
+  const bytes2 = new Uint8Array(binaryString.length);
   for (let i = 0; i < binaryString.length; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
+    bytes2[i] = binaryString.charCodeAt(i);
   }
-  return bytes;
+  return bytes2;
 }
-function uint8ArrayToBase64(bytes) {
+function uint8ArrayToBase64(bytes2) {
   let binaryString = "";
-  for (let i = 0; i < bytes.length; i++) {
-    binaryString += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes2.length; i++) {
+    binaryString += String.fromCharCode(bytes2[i]);
   }
   return btoa(binaryString);
 }
@@ -16457,22 +16861,22 @@ function base64urlToUint8Array(base64url2) {
   const padding = "=".repeat((4 - base642.length % 4) % 4);
   return base64ToUint8Array(base642 + padding);
 }
-function uint8ArrayToBase64url(bytes) {
-  return uint8ArrayToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+function uint8ArrayToBase64url(bytes2) {
+  return uint8ArrayToBase64(bytes2).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
 function hexToUint8Array(hex) {
   const cleanHex = hex.replace(/^0x/, "");
   if (cleanHex.length % 2 !== 0) {
     throw new Error("Invalid hex string length");
   }
-  const bytes = new Uint8Array(cleanHex.length / 2);
+  const bytes2 = new Uint8Array(cleanHex.length / 2);
   for (let i = 0; i < cleanHex.length; i += 2) {
-    bytes[i / 2] = Number.parseInt(cleanHex.slice(i, i + 2), 16);
+    bytes2[i / 2] = Number.parseInt(cleanHex.slice(i, i + 2), 16);
   }
-  return bytes;
+  return bytes2;
 }
-function uint8ArrayToHex(bytes) {
-  return Array.from(bytes).map((b2) => b2.toString(16).padStart(2, "0")).join("");
+function uint8ArrayToHex(bytes2) {
+  return Array.from(bytes2).map((b2) => b2.toString(16).padStart(2, "0")).join("");
 }
 var Class = class {
   constructor(..._args) {
@@ -17358,11 +17762,11 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
 
 // node_modules/zod/v4/core/doc.js
 var Doc = class {
-  constructor(args = [], closed = {}) {
+  constructor(args = [], closed2 = {}) {
     this.content = [];
     this.indent = 0;
     this.args = args;
-    this.closed = closed;
+    this.closed = closed2;
   }
   // the compiler catches a child's throw and keeps writing into this doc, so the indent has to unwind with it
   indented(fn) {
@@ -20172,13 +20576,13 @@ function initializeContext(params) {
     external: params?.external ?? void 0
   };
 }
-function handleUnrepresentable(schema, ctx, json, params, message) {
+function handleUnrepresentable(schema, ctx, json2, params, message) {
   const result2 = typeof ctx.unrepresentable === "function" ? ctx.unrepresentable({ zodSchema: schema, path: params.path, message }) : ctx.unrepresentable;
   if (result2 === "any")
     return false;
   if (result2 === void 0 || result2 === "throw")
     throw new Error(message);
-  Object.assign(json, result2);
+  Object.assign(json2, result2);
   return true;
 }
 function processSchema(schema, ctx, _params = { path: [], schemaPath: [] }) {
@@ -20414,12 +20818,12 @@ function foldObjects(members2) {
   }
   return folded;
 }
-function foldIntersection(json) {
-  const allOf = json.allOf;
+function foldIntersection(json2) {
+  const allOf = json2.allOf;
   if (!Array.isArray(allOf) || allOf.length < 2)
     return;
   for (const key of FOLDABLE_KEYS)
-    if (key in json)
+    if (key in json2)
       return;
   const unions = allOf.filter((m2) => UNION_KEYS.some((k2) => Array.isArray(m2[k2])));
   let folded = null;
@@ -20438,8 +20842,8 @@ function foldIntersection(json) {
   }
   if (!folded)
     return;
-  delete json.allOf;
-  assignProps(json, folded);
+  delete json2.allOf;
+  assignProps(json2, folded);
 }
 function finalize(ctx, schema) {
   const root = ctx.seen.get(schema);
@@ -20521,20 +20925,20 @@ function finalize(ctx, schema) {
     if (ctx.intersections.length) {
       const carriers = /* @__PURE__ */ new Map();
       for (const seen of ctx.seen.values()) {
-        for (const json of [seen.schema, seen.def]) {
-          const allOf = json?.allOf;
+        for (const json2 of [seen.schema, seen.def]) {
+          const allOf = json2?.allOf;
           if (!Array.isArray(allOf))
             continue;
           const existing = carriers.get(allOf);
           if (existing)
-            existing.push(json);
+            existing.push(json2);
           else
-            carriers.set(allOf, [json]);
+            carriers.set(allOf, [json2]);
         }
       }
       for (const allOf of ctx.intersections) {
-        for (const json of carriers.get(allOf) ?? [])
-          foldIntersection(json);
+        for (const json2 of carriers.get(allOf) ?? [])
+          foldIntersection(json2);
       }
     }
   }
@@ -20769,29 +21173,29 @@ var exactPatterns = /* @__PURE__ */ new Map([
 ]);
 var exactPattern = (p2) => exactPatterns.get(p2) ?? p2;
 var stringProcessor = (schema, ctx, _json, _params) => {
-  const json = _json;
-  json.type = "string";
+  const json2 = _json;
+  json2.type = "string";
   const { minimum, maximum, format: format3, patterns, contentEncoding, laxFormat } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json.minLength = minimum;
+    json2.minLength = minimum;
   if (typeof maximum === "number")
-    json.maxLength = maximum;
+    json2.maxLength = maximum;
   if (format3) {
-    json.format = formatMap[format3] ?? format3;
-    if (json.format === "")
-      delete json.format;
+    json2.format = formatMap[format3] ?? format3;
+    if (json2.format === "")
+      delete json2.format;
     if (format3 === "time" || laxFormat) {
-      delete json.format;
+      delete json2.format;
     }
   }
   if (contentEncoding)
-    json.contentEncoding = contentEncoding;
+    json2.contentEncoding = contentEncoding;
   if (patterns && patterns.size > 0) {
     const patternList = [...patterns].map(exactPattern);
     if (patternList.length === 1)
-      json.pattern = patternList[0].source;
+      json2.pattern = patternList[0].source;
     else if (patternList.length > 1) {
-      json.allOf = [
+      json2.allOf = [
         ...patternList.map((regex) => ({
           ...ctx.target === "draft-07" || ctx.target === "draft-04" || ctx.target === "openapi-3.0" ? { type: "string" } : {},
           pattern: regex.source
@@ -20801,31 +21205,31 @@ var stringProcessor = (schema, ctx, _json, _params) => {
   }
 };
 var numberProcessor = (schema, ctx, _json, params) => {
-  const json = _json;
+  const json2 = _json;
   const { minimum, maximum, multipleOf, exclusiveMaximum, exclusiveMinimum, isInt } = aggregateChecks(schema);
-  json.type = isInt ? "integer" : "number";
+  json2.type = isInt ? "integer" : "number";
   const exMin = typeof exclusiveMinimum === "number" && exclusiveMinimum >= (minimum ?? Number.NEGATIVE_INFINITY);
   const exMax = typeof exclusiveMaximum === "number" && exclusiveMaximum <= (maximum ?? Number.POSITIVE_INFINITY);
   const legacy = ctx.target === "draft-04" || ctx.target === "openapi-3.0";
   if (exMin) {
     if (legacy) {
-      json.minimum = exclusiveMinimum;
-      json.exclusiveMinimum = true;
+      json2.minimum = exclusiveMinimum;
+      json2.exclusiveMinimum = true;
     } else {
-      json.exclusiveMinimum = exclusiveMinimum;
+      json2.exclusiveMinimum = exclusiveMinimum;
     }
   } else if (typeof minimum === "number") {
-    json.minimum = minimum;
+    json2.minimum = minimum;
   }
   if (exMax) {
     if (legacy) {
-      json.maximum = exclusiveMaximum;
-      json.exclusiveMaximum = true;
+      json2.maximum = exclusiveMaximum;
+      json2.exclusiveMaximum = true;
     } else {
-      json.exclusiveMaximum = exclusiveMaximum;
+      json2.exclusiveMaximum = exclusiveMaximum;
     }
   } else if (typeof maximum === "number") {
-    json.maximum = maximum;
+    json2.maximum = maximum;
   }
   if (multipleOf) {
     const divisors = /* @__PURE__ */ new Set();
@@ -20833,75 +21237,75 @@ var numberProcessor = (schema, ctx, _json, params) => {
       if (Number.isFinite(divisor) && divisor !== 0)
         divisors.add(Math.abs(divisor));
       else
-        handleUnrepresentable(schema, ctx, json, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
+        handleUnrepresentable(schema, ctx, json2, params, `A multipleOf divisor of ${divisor} cannot be represented in JSON Schema`);
     }
     const [first, ...rest] = divisors;
     if (first !== void 0)
-      json.multipleOf = first;
+      json2.multipleOf = first;
     if (rest.length)
-      json.allOf = [...json.allOf ?? [], ...rest.map((m2) => ({ multipleOf: m2 }))];
+      json2.allOf = [...json2.allOf ?? [], ...rest.map((m2) => ({ multipleOf: m2 }))];
   }
 };
-var booleanProcessor = (_schema, _ctx, json, _params) => {
-  json.type = "boolean";
+var booleanProcessor = (_schema, _ctx, json2, _params) => {
+  json2.type = "boolean";
 };
-var bigintProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "BigInt cannot be represented in JSON Schema");
+var bigintProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "BigInt cannot be represented in JSON Schema");
 };
-var symbolProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Symbols cannot be represented in JSON Schema");
+var symbolProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Symbols cannot be represented in JSON Schema");
 };
-var nullProcessor = (_schema, ctx, json, _params) => {
+var nullProcessor = (_schema, ctx, json2, _params) => {
   if (ctx.target === "openapi-3.0") {
-    json.type = "string";
-    json.nullable = true;
-    json.enum = [null];
+    json2.type = "string";
+    json2.nullable = true;
+    json2.enum = [null];
   } else {
-    json.type = "null";
+    json2.type = "null";
   }
 };
-var undefinedProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Undefined cannot be represented in JSON Schema");
+var undefinedProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Undefined cannot be represented in JSON Schema");
 };
-var voidProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Void cannot be represented in JSON Schema");
+var voidProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Void cannot be represented in JSON Schema");
 };
-var neverProcessor = (_schema, _ctx, json, _params) => {
-  json.not = {};
+var neverProcessor = (_schema, _ctx, json2, _params) => {
+  json2.not = {};
 };
 var anyProcessor = (_schema, _ctx, _json, _params) => {
 };
 var unknownProcessor = (_schema, _ctx, _json, _params) => {
 };
-var dateProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Date cannot be represented in JSON Schema");
+var dateProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Date cannot be represented in JSON Schema");
 };
-var enumProcessor = (schema, _ctx, json, _params) => {
+var enumProcessor = (schema, _ctx, json2, _params) => {
   const def = schema._zod.def;
   const values = getEnumValues(def.entries);
   if (values.length === 0) {
-    json.not = {};
+    json2.not = {};
     return;
   }
   if (values.every((v2) => typeof v2 === "number"))
-    json.type = "number";
+    json2.type = "number";
   if (values.every((v2) => typeof v2 === "string"))
-    json.type = "string";
-  json.enum = values;
+    json2.type = "string";
+  json2.enum = values;
 };
-var literalProcessor = (schema, ctx, json, params) => {
+var literalProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   if (def.values.length === 0) {
-    json.not = {};
+    json2.not = {};
     return;
   }
   const vals = [];
   for (const val of def.values) {
     if (val === void 0) {
-      if (handleUnrepresentable(schema, ctx, json, params, "Literal `undefined` cannot be represented in JSON Schema"))
+      if (handleUnrepresentable(schema, ctx, json2, params, "Literal `undefined` cannot be represented in JSON Schema"))
         return;
     } else if (typeof val === "bigint") {
-      if (handleUnrepresentable(schema, ctx, json, params, "BigInt literals cannot be represented in JSON Schema"))
+      if (handleUnrepresentable(schema, ctx, json2, params, "BigInt literals cannot be represented in JSON Schema"))
         return;
       vals.push(Number(val));
     } else {
@@ -20911,37 +21315,37 @@ var literalProcessor = (schema, ctx, json, params) => {
   if (vals.length === 0) {
   } else if (vals.length === 1) {
     const val = vals[0];
-    json.type = val === null ? "null" : typeof val;
+    json2.type = val === null ? "null" : typeof val;
     if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
-      json.enum = [val];
+      json2.enum = [val];
     } else {
-      json.const = val;
+      json2.const = val;
     }
   } else {
     if (vals.every((v2) => typeof v2 === "number"))
-      json.type = "number";
+      json2.type = "number";
     if (vals.every((v2) => typeof v2 === "string"))
-      json.type = "string";
+      json2.type = "string";
     if (vals.every((v2) => typeof v2 === "boolean"))
-      json.type = "boolean";
+      json2.type = "boolean";
     if (vals.every((v2) => v2 === null))
-      json.type = "null";
-    json.enum = vals;
+      json2.type = "null";
+    json2.enum = vals;
   }
 };
-var nanProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "NaN cannot be represented in JSON Schema");
+var nanProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "NaN cannot be represented in JSON Schema");
 };
-var templateLiteralProcessor = (schema, _ctx, json, _params) => {
-  const _json = json;
+var templateLiteralProcessor = (schema, _ctx, json2, _params) => {
+  const _json = json2;
   const pattern = schema._zod.pattern;
   if (!pattern)
     throw new Error("Pattern not found in template literal");
   _json.type = "string";
   _json.pattern = pattern.source;
 };
-var fileProcessor = (schema, _ctx, json, _params) => {
-  const _json = json;
+var fileProcessor = (schema, _ctx, json2, _params) => {
+  const _json = json2;
   _json.type = "string";
   _json.format = "binary";
   _json.contentEncoding = "binary";
@@ -20959,34 +21363,34 @@ var fileProcessor = (schema, _ctx, json, _params) => {
   else
     _json.anyOf = mime.map((m2) => ({ contentMediaType: m2 }));
 };
-var successProcessor = (_schema, _ctx, json, _params) => {
-  json.type = "boolean";
+var successProcessor = (_schema, _ctx, json2, _params) => {
+  json2.type = "boolean";
 };
-var customProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Custom types cannot be represented in JSON Schema");
+var customProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Custom types cannot be represented in JSON Schema");
 };
-var functionProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Function types cannot be represented in JSON Schema");
+var functionProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Function types cannot be represented in JSON Schema");
 };
-var transformProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Transforms cannot be represented in JSON Schema");
+var transformProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Transforms cannot be represented in JSON Schema");
 };
-var mapProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Map cannot be represented in JSON Schema");
+var mapProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Map cannot be represented in JSON Schema");
 };
-var setProcessor = (schema, ctx, json, params) => {
-  handleUnrepresentable(schema, ctx, json, params, "Set cannot be represented in JSON Schema");
+var setProcessor = (schema, ctx, json2, params) => {
+  handleUnrepresentable(schema, ctx, json2, params, "Set cannot be represented in JSON Schema");
 };
 var arrayProcessor = (schema, ctx, _json, params) => {
-  const json = _json;
+  const json2 = _json;
   const def = schema._zod.def;
   const { minimum, maximum } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json.minItems = minimum;
+    json2.minItems = minimum;
   if (typeof maximum === "number")
-    json.maxItems = maximum;
-  json.type = "array";
-  json.items = processSchema(def.element, ctx, {
+    json2.maxItems = maximum;
+  json2.type = "array";
+  json2.items = processSchema(def.element, ctx, {
     ...params,
     path: [...params.path, "items"]
   });
@@ -21002,17 +21406,17 @@ function inputOptin(schema) {
   return schema._zod.optin;
 }
 var objectProcessor = (schema, ctx, _json, params) => {
-  const json = _json;
+  const json2 = _json;
   const def = schema._zod.def;
   const shape = def.shape;
   const symbolKeys = Object.getOwnPropertySymbols(shape);
-  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json, params, "Symbol keys cannot be represented in JSON Schema")) {
+  if (symbolKeys.length && handleUnrepresentable(schema, ctx, json2, params, "Symbol keys cannot be represented in JSON Schema")) {
     return;
   }
-  json.type = "object";
-  json.properties = {};
+  json2.type = "object";
+  json2.properties = {};
   for (const key in shape) {
-    assignProp(json.properties, key, processSchema(shape[key], ctx, {
+    assignProp(json2.properties, key, processSchema(shape[key], ctx, {
       ...params,
       path: [...params.path, "properties", key]
     }));
@@ -21025,21 +21429,21 @@ var objectProcessor = (schema, ctx, _json, params) => {
     }
   }
   if (requiredKeys.length > 0) {
-    json.required = requiredKeys;
+    json2.required = requiredKeys;
   }
   if (def.catchall?._zod.def.type === "never") {
-    json.additionalProperties = false;
+    json2.additionalProperties = false;
   } else if (!def.catchall) {
     if (ctx.io === "output")
-      json.additionalProperties = false;
+      json2.additionalProperties = false;
   } else if (def.catchall) {
-    json.additionalProperties = processSchema(def.catchall, ctx, {
+    json2.additionalProperties = processSchema(def.catchall, ctx, {
       ...params,
       path: [...params.path, "additionalProperties"]
     });
   }
 };
-var unionProcessor = (schema, ctx, json, params) => {
+var unionProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   const isExclusive = def.inclusive === false;
   const options = def.options.map((x, i) => processSchema(x, ctx, {
@@ -21047,12 +21451,12 @@ var unionProcessor = (schema, ctx, json, params) => {
     path: [...params.path, isExclusive ? "oneOf" : "anyOf", i]
   }));
   if (isExclusive) {
-    json.oneOf = options;
+    json2.oneOf = options;
   } else {
-    json.anyOf = options;
+    json2.anyOf = options;
   }
 };
-var intersectionProcessor = (schema, ctx, json, params) => {
+var intersectionProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   const a = processSchema(def.left, ctx, {
     ...params,
@@ -21067,13 +21471,13 @@ var intersectionProcessor = (schema, ctx, json, params) => {
     ...isSimpleIntersection(a) ? a.allOf : [a],
     ...isSimpleIntersection(b2) ? b2.allOf : [b2]
   ];
-  json.allOf = allOf;
+  json2.allOf = allOf;
   ctx.intersections.push(allOf);
 };
 var tupleProcessor = (schema, ctx, _json, params) => {
-  const json = _json;
+  const json2 = _json;
   const def = schema._zod.def;
-  json.type = "array";
+  json2.type = "array";
   const prefixPath = ctx.target === "draft-2020-12" ? "prefixItems" : "items";
   const restPath = ctx.target === "draft-2020-12" ? "items" : ctx.target === "openapi-3.0" ? "items" : "additionalItems";
   const prefixItems = def.items.map((x, i) => processSchema(x, ctx, {
@@ -21095,70 +21499,70 @@ var tupleProcessor = (schema, ctx, _json, params) => {
   const maxItems = def.items.length;
   const isClosed = !def.rest;
   if (ctx.target === "draft-2020-12") {
-    json.prefixItems = prefixItems;
+    json2.prefixItems = prefixItems;
     if (isClosed) {
-      json.items = false;
+      json2.items = false;
     } else if (rest) {
-      json.items = rest;
+      json2.items = rest;
     }
     if (minItems > 0)
-      json.minItems = minItems;
+      json2.minItems = minItems;
     if (isClosed)
-      json.maxItems = maxItems;
+      json2.maxItems = maxItems;
   } else if (ctx.target === "openapi-3.0") {
-    json.items = {
+    json2.items = {
       anyOf: prefixItems
     };
     if (rest) {
-      json.items.anyOf.push(rest);
+      json2.items.anyOf.push(rest);
     }
     if (minItems > 0)
-      json.minItems = minItems;
+      json2.minItems = minItems;
     if (isClosed)
-      json.maxItems = maxItems;
+      json2.maxItems = maxItems;
   } else {
-    json.items = prefixItems;
+    json2.items = prefixItems;
     if (isClosed) {
-      json.additionalItems = false;
+      json2.additionalItems = false;
     } else if (rest) {
-      json.additionalItems = rest;
+      json2.additionalItems = rest;
     }
     if (minItems > 0)
-      json.minItems = minItems;
+      json2.minItems = minItems;
     if (isClosed)
-      json.maxItems = maxItems;
+      json2.maxItems = maxItems;
   }
   const { minimum, maximum } = aggregateChecks(schema);
   if (typeof minimum === "number")
-    json.minItems = minimum;
+    json2.minItems = minimum;
   if (typeof maximum === "number")
-    json.maxItems = maximum;
+    json2.maxItems = maximum;
 };
-function stringifyKeyNames(bySchema, json, visited) {
-  if (json.$ref) {
-    if (visited.has(json))
-      return json;
-    visited.add(json);
-    const def = bySchema.get(json)?.def;
+function stringifyKeyNames(bySchema, json2, visited) {
+  if (json2.$ref) {
+    if (visited.has(json2))
+      return json2;
+    visited.add(json2);
+    const def = bySchema.get(json2)?.def;
     if (!def)
-      return json;
+      return json2;
     const inlined = stringifyKeyNames(bySchema, def, visited);
-    return inlined === def ? json : inlined;
+    return inlined === def ? json2 : inlined;
   }
   for (const keyword of ["anyOf", "oneOf"]) {
-    const branches = json[keyword];
+    const branches = json2[keyword];
     if (!Array.isArray(branches))
       continue;
     const mapped = branches.map((branch) => stringifyKeyNames(bySchema, branch, visited));
     if (mapped.some((branch, i) => branch !== branches[i]))
-      json = { ...json, [keyword]: mapped };
+      json2 = { ...json2, [keyword]: mapped };
   }
-  const types = Array.isArray(json.type) ? json.type : [json.type];
+  const types = Array.isArray(json2.type) ? json2.type : [json2.type];
   const numericType = !types.includes("string") && types.some((t3) => t3 === "number" || t3 === "integer");
-  const values = json.enum ?? (json.const !== void 0 ? [json.const] : void 0);
+  const values = json2.enum ?? (json2.const !== void 0 ? [json2.const] : void 0);
   if (!numericType && !values?.some((v2) => typeof v2 === "number"))
-    return json;
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format: format3, id, ...rest } = json;
+    return json2;
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, format: format3, id, ...rest } = json2;
   if (rest.enum)
     rest.enum = rest.enum.map((v2) => typeof v2 === "number" ? String(v2) : v2);
   else if (typeof rest.const === "number")
@@ -21198,9 +21602,9 @@ function rewriteKeyNames(ctx) {
   }
 }
 var recordProcessor = (schema, ctx, _json, params) => {
-  const json = _json;
+  const json2 = _json;
   const def = schema._zod.def;
-  json.type = "object";
+  json2.type = "object";
   const keyType = def.keyType;
   const patterns = aggregateChecks(keyType).patterns;
   if (def.mode === "loose" && patterns && patterns.size > 0) {
@@ -21208,13 +21612,13 @@ var recordProcessor = (schema, ctx, _json, params) => {
       ...params,
       path: [...params.path, "patternProperties", "*"]
     });
-    json.patternProperties = {};
+    json2.patternProperties = {};
     for (const pattern of patterns) {
-      assignProp(json.patternProperties, exactPattern(pattern).source, valueSchema);
+      assignProp(json2.patternProperties, exactPattern(pattern).source, valueSchema);
     }
   } else {
     if (ctx.target === "draft-07" || ctx.target === "draft-2020-12") {
-      json.propertyNames = processSchema(def.keyType, ctx, {
+      json2.propertyNames = processSchema(def.keyType, ctx, {
         ...params,
         path: [...params.path, "propertyNames"]
       });
@@ -21226,7 +21630,7 @@ var recordProcessor = (schema, ctx, _json, params) => {
       }
       pending.push(schema);
     }
-    json.additionalProperties = processSchema(def.valueType, ctx, {
+    json2.additionalProperties = processSchema(def.valueType, ctx, {
       ...params,
       path: [...params.path, "additionalProperties"]
     });
@@ -21236,19 +21640,19 @@ var recordProcessor = (schema, ctx, _json, params) => {
   if (keyValues && !def.partial && !omittableOnInput) {
     const validKeyValues = [...keyValues].filter((v2) => typeof v2 === "string" || typeof v2 === "number");
     if (validKeyValues.length > 0) {
-      json.required = validKeyValues.map(String);
+      json2.required = validKeyValues.map(String);
     }
   }
 };
-var nullableProcessor = (schema, ctx, json, params) => {
+var nullableProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   const inner = processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   if (ctx.target === "openapi-3.0") {
     seen.ref = def.innerType;
-    json.nullable = true;
+    json2.nullable = true;
   } else {
-    json.anyOf = [inner, { type: "null" }];
+    json2.anyOf = [inner, { type: "null" }];
   }
 };
 var nonoptionalProcessor = (schema, ctx, _json, params) => {
@@ -21258,7 +21662,7 @@ var nonoptionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 var UNREPRESENTABLE_DEFAULT = /* @__PURE__ */ Symbol();
-function serializeDefaultValue(value, schema, ctx, json, params) {
+function serializeDefaultValue(value, schema, ctx, json2, params) {
   let unrepresentable = false;
   const serialized = JSON.stringify(value, (_2, val) => {
     if (typeof val !== "bigint")
@@ -21268,30 +21672,30 @@ function serializeDefaultValue(value, schema, ctx, json, params) {
   });
   if (!unrepresentable)
     return JSON.parse(serialized);
-  handleUnrepresentable(schema, ctx, json, params, "BigInt defaults cannot be represented in JSON Schema");
+  handleUnrepresentable(schema, ctx, json2, params, "BigInt defaults cannot be represented in JSON Schema");
   return UNREPRESENTABLE_DEFAULT;
 }
-var defaultProcessor = (schema, ctx, json, params) => {
+var defaultProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
-  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
+  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
   if (value !== UNREPRESENTABLE_DEFAULT)
-    json.default = value;
+    json2.default = value;
 };
-var prefaultProcessor = (schema, ctx, json, params) => {
+var prefaultProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
   if (ctx.io !== "input")
     return;
-  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json, params);
+  const value = serializeDefaultValue(def.defaultValue, schema, ctx, json2, params);
   if (value !== UNREPRESENTABLE_DEFAULT)
-    json._prefault = value;
+    json2._prefault = value;
 };
-var catchProcessor = (schema, ctx, json, params) => {
+var catchProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
@@ -21300,10 +21704,10 @@ var catchProcessor = (schema, ctx, json, params) => {
   try {
     catchValue = def.catchValue(void 0);
   } catch {
-    handleUnrepresentable(schema, ctx, json, params, "Dynamic catch values are not supported in JSON Schema");
+    handleUnrepresentable(schema, ctx, json2, params, "Dynamic catch values are not supported in JSON Schema");
     return;
   }
-  json.default = catchValue;
+  json2.default = catchValue;
 };
 var pipeProcessor = (schema, ctx, _json, params) => {
   const def = schema._zod.def;
@@ -21313,12 +21717,12 @@ var pipeProcessor = (schema, ctx, _json, params) => {
   const seen = ctx.seen.get(schema);
   seen.ref = innerType;
 };
-var readonlyProcessor = (schema, ctx, json, params) => {
+var readonlyProcessor = (schema, ctx, json2, params) => {
   const def = schema._zod.def;
   processSchema(def.innerType, ctx, params);
   const seen = ctx.seen.get(schema);
   seen.ref = def.innerType;
-  json.readOnly = true;
+  json2.readOnly = true;
 };
 var promiseProcessor = (schema, ctx, _json, params) => {
   const def = schema._zod.def;
@@ -21662,7 +22066,7 @@ var _ZodString = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodString.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => stringProcessor(inst, ctx, json, params);
+    inst._zod.processJSONSchema = (ctx, json2, params) => stringProcessor(inst, ctx, json2, params);
   },
   /* @__PURE__ */ util_exports.derived({
     format: (inst) => aggregateChecks(inst).format ?? null,
@@ -21909,7 +22313,7 @@ var ZodNumber = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodNumber.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => numberProcessor(inst, ctx, json, params);
+    inst._zod.processJSONSchema = (ctx, json2, params) => numberProcessor(inst, ctx, json2, params);
     inst.isFinite = true;
   },
   /* @__PURE__ */ util_exports.derived({
@@ -21987,7 +22391,7 @@ function int(params) {
 var ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
   $ZodBoolean.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => booleanProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => booleanProcessor(inst, ctx, json2, params);
 });
 function boolean2(params) {
   return _boolean(ZodBoolean, params);
@@ -21997,7 +22401,7 @@ var ZodBigInt = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodBigInt.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => bigintProcessor(inst, ctx, json, params);
+    inst._zod.processJSONSchema = (ctx, json2, params) => bigintProcessor(inst, ctx, json2, params);
   },
   /* @__PURE__ */ util_exports.derived({
     minValue: (inst) => aggregateChecks(inst).minimum ?? null,
@@ -22042,7 +22446,7 @@ var ZodBigInt = /* @__PURE__ */ $constructor(
 var ZodNull = /* @__PURE__ */ $constructor("ZodNull", (inst, def) => {
   $ZodNull.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => nullProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => nullProcessor(inst, ctx, json2, params);
 });
 function _null3(params) {
   return _null2(ZodNull, params);
@@ -22050,7 +22454,7 @@ function _null3(params) {
 var ZodAny = /* @__PURE__ */ $constructor("ZodAny", (inst, def) => {
   $ZodAny.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => anyProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => anyProcessor(inst, ctx, json2, params);
 });
 function any() {
   return _any(ZodAny);
@@ -22058,7 +22462,7 @@ function any() {
 var ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
   $ZodUnknown.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => unknownProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => unknownProcessor(inst, ctx, json2, params);
 });
 function unknown() {
   return _unknown(ZodUnknown);
@@ -22066,7 +22470,7 @@ function unknown() {
 var ZodNever = /* @__PURE__ */ $constructor("ZodNever", (inst, def) => {
   $ZodNever.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => neverProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => neverProcessor(inst, ctx, json2, params);
 });
 function never(params) {
   return _never(ZodNever, params);
@@ -22076,7 +22480,7 @@ var ZodDate = /* @__PURE__ */ $constructor(
   (inst, def) => {
     $ZodDate.init(inst, def);
     ZodType.init(inst, def);
-    inst._zod.processJSONSchema = (ctx, json, params) => dateProcessor(inst, ctx, json, params);
+    inst._zod.processJSONSchema = (ctx, json2, params) => dateProcessor(inst, ctx, json2, params);
     inst.min = (value, params) => inst.check(_gte(value, params));
     inst.max = (value, params) => inst.check(_lte(value, params));
   },
@@ -22095,7 +22499,7 @@ var ZodArray = /* @__PURE__ */ $constructor("ZodArray", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodArray.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => arrayProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => arrayProcessor(inst, ctx, json2, params);
   inst.element = def.element;
 }, {
   min(n, params) {
@@ -22121,7 +22525,7 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodObjectJIT.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => objectProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => objectProcessor(inst, ctx, json2, params);
   util_exports.installLazyProp(inst, "shape", (self) => self._zod.def.shape, false);
 }, {
   keyof() {
@@ -22175,6 +22579,14 @@ function object(shape, params) {
   };
   return new ZodObject(def);
 }
+function strictObject(shape, params) {
+  return new ZodObject({
+    type: "object",
+    shape,
+    catchall: never(),
+    ...util_exports.normalizeParams(params)
+  });
+}
 function looseObject(shape, params) {
   return new ZodObject({
     type: "object",
@@ -22186,7 +22598,7 @@ function looseObject(shape, params) {
 var ZodUnion = /* @__PURE__ */ $constructor("ZodUnion", (inst, def) => {
   $ZodUnion.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => unionProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => unionProcessor(inst, ctx, json2, params);
   inst.options = def.options;
 });
 function union(options, params) {
@@ -22211,7 +22623,7 @@ function discriminatedUnion(discriminator, options, params) {
 var ZodIntersection = /* @__PURE__ */ $constructor("ZodIntersection", (inst, def) => {
   $ZodIntersection.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => intersectionProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => intersectionProcessor(inst, ctx, json2, params);
 });
 function intersection(left, right) {
   return new ZodIntersection({
@@ -22224,7 +22636,7 @@ var ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodRecord.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => recordProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => recordProcessor(inst, ctx, json2, params);
   inst.keyType = def.keyType;
   inst.valueType = def.valueType;
 });
@@ -22247,7 +22659,7 @@ function record(keyType, valueType, params) {
 var ZodEnum = /* @__PURE__ */ $constructor("ZodEnum", (inst, def) => {
   $ZodEnum.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => enumProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => enumProcessor(inst, ctx, json2, params);
   inst.enum = def.entries;
   inst.options = [...inst._zod.values];
   const keys = new Set(Object.keys(def.entries));
@@ -22293,7 +22705,7 @@ function _enum(values, params) {
 var ZodLiteral = /* @__PURE__ */ $constructor("ZodLiteral", (inst, def) => {
   $ZodLiteral.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => literalProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => literalProcessor(inst, ctx, json2, params);
   inst.values = new Set(def.values);
   Object.defineProperty(inst, "value", {
     get() {
@@ -22315,7 +22727,7 @@ var ZodTransform = /* @__PURE__ */ $constructor("ZodTransform", (inst, def) => {
   _ensureDefaultMemoizer();
   $ZodTransform.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => transformProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => transformProcessor(inst, ctx, json2, params);
   inst._zod.parse = (payload, _ctx) => {
     if (_ctx.direction === "backward") {
       throw new $ZodEncodeError(inst.constructor.name);
@@ -22354,7 +22766,7 @@ function transform(fn) {
 var ZodOptional = /* @__PURE__ */ $constructor("ZodOptional", (inst, def) => {
   $ZodOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function optional(innerType) {
@@ -22366,7 +22778,7 @@ function optional(innerType) {
 var ZodExactOptional = /* @__PURE__ */ $constructor("ZodExactOptional", (inst, def) => {
   $ZodExactOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => optionalProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => optionalProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function exactOptional(innerType) {
@@ -22378,7 +22790,7 @@ function exactOptional(innerType) {
 var ZodNullable = /* @__PURE__ */ $constructor("ZodNullable", (inst, def) => {
   $ZodNullable.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => nullableProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => nullableProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function nullable(innerType) {
@@ -22390,7 +22802,7 @@ function nullable(innerType) {
 var ZodDefault = /* @__PURE__ */ $constructor("ZodDefault", (inst, def) => {
   $ZodDefault.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => defaultProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => defaultProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
   inst.removeDefault = inst.unwrap;
 });
@@ -22406,7 +22818,7 @@ function _default(innerType, defaultValue) {
 var ZodPrefault = /* @__PURE__ */ $constructor("ZodPrefault", (inst, def) => {
   $ZodPrefault.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => prefaultProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => prefaultProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function prefault(innerType, defaultValue) {
@@ -22421,7 +22833,7 @@ function prefault(innerType, defaultValue) {
 var ZodNonOptional = /* @__PURE__ */ $constructor("ZodNonOptional", (inst, def) => {
   $ZodNonOptional.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => nonoptionalProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => nonoptionalProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function nonoptional(innerType, params) {
@@ -22434,7 +22846,7 @@ function nonoptional(innerType, params) {
 var ZodCatch = /* @__PURE__ */ $constructor("ZodCatch", (inst, def) => {
   $ZodCatch.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => catchProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => catchProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
   inst.removeCatch = inst.unwrap;
 });
@@ -22448,7 +22860,7 @@ function _catch(innerType, catchValue) {
 var ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
   $ZodPipe.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => pipeProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => pipeProcessor(inst, ctx, json2, params);
   inst.in = def.in;
   inst.out = def.out;
 });
@@ -22467,7 +22879,7 @@ var ZodPreprocess = /* @__PURE__ */ $constructor("ZodPreprocess", (inst, def) =>
 var ZodReadonly = /* @__PURE__ */ $constructor("ZodReadonly", (inst, def) => {
   $ZodReadonly.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => readonlyProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => readonlyProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.innerType;
 });
 function readonly(innerType) {
@@ -22479,7 +22891,7 @@ function readonly(innerType) {
 var ZodLazy = /* @__PURE__ */ $constructor("ZodLazy", (inst, def) => {
   $ZodLazy.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => lazyProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => lazyProcessor(inst, ctx, json2, params);
   inst.unwrap = () => inst._zod.def.getter();
 });
 function lazy(getter) {
@@ -22491,7 +22903,7 @@ function lazy(getter) {
 var ZodCustom = /* @__PURE__ */ $constructor("ZodCustom", (inst, def) => {
   $ZodCustom.init(inst, def);
   ZodType.init(inst, def);
-  inst._zod.processJSONSchema = (ctx, json, params) => customProcessor(inst, ctx, json, params);
+  inst._zod.processJSONSchema = (ctx, json2, params) => customProcessor(inst, ctx, json2, params);
 });
 function refine(fn, _params = {}) {
   return _refine(ZodCustom, fn, _params);
@@ -22580,7 +22992,7 @@ var client = string2().min(1).describe("Client: its name, email or id, or the sl
 var project = string2().min(1).optional().describe("The client's project: its slug, name or id. Locally it defaults to the project linked to the folder.");
 var document = string2().min(1).describe("Document: its number, title or id");
 var confirm2 = boolean2().optional().describe("true: send it. Without it the result only shows what would go out and to whom; send only what the user agreed to.");
-var day = (what) => string2().max(10).nullable().optional().describe(`${what} (YYYY-MM-DD; null clears it)`);
+var day2 = (what) => string2().max(10).nullable().optional().describe(`${what} (YYYY-MM-DD; null clears it)`);
 var cents = (what) => number2().int().min(0).nullable().optional().describe(`${what}, in cents (net)`);
 var text2 = (max, what) => string2().max(max).nullable().optional().describe(what);
 var format = _enum(["concise", "detailed"]).default("concise").describe("concise: the essentials; detailed: every field");
@@ -22689,7 +23101,7 @@ var AGENCY_TOOLS = [
       value_once_cents: cents("Expected one-time value"),
       value_monthly_cents: cents("Expected monthly value"),
       next_step: text2(300, "What comes next"),
-      next_step_on: day("When"),
+      next_step_on: day2("When"),
       room_enabled: boolean2().optional().describe("false closes the client room; the link stays the same"),
       note: string2().min(1).max(5e3).optional().describe("With note: the text; the client never sees it")
     }),
@@ -22709,7 +23121,7 @@ var AGENCY_TOOLS = [
       name: string2().min(1).max(100).optional().describe("create: the display name"),
       slug: string2().optional().describe("create: 3-24 characters [a-z0-9-], the address is <slug>.figala.app; default: from the name"),
       phase: _enum(["building", "review", "approved"]).optional().describe("update: launching and live come from the launch itself"),
-      due_on: day("The deadline"),
+      due_on: day2("The deadline"),
       in_client_organization: boolean2().optional()
     })
   }),
@@ -22762,7 +23174,7 @@ var AGENCY_TOOLS = [
       status: _enum(["open", "in_progress", "done", "declined"]).optional(),
       reply: text2(2e3, "The answer the client reads"),
       client_visible: boolean2().optional().describe("The client sees the task in the room; a request is always visible"),
-      due_on: day("The deadline")
+      due_on: day2("The deadline")
     }),
     confirm: (a) => a.action === "delete" ? "Delete this task permanently?" : null
   }),
@@ -22785,8 +23197,8 @@ var AGENCY_TOOLS = [
       project: string2().min(1).optional().describe("The project it is about: its slug, name or id"),
       items: items2,
       currency: string2().length(3).optional(),
-      valid_until: day("Until when it can be signed or accepted"),
-      ends_on: day("When the contract ends; the agency gets a reminder 30 days before"),
+      valid_until: day2("Until when it can be signed or accepted"),
+      ends_on: day2("When the contract ends; the agency gets a reminder 30 days before"),
       message: text2(1e3, "A short message in the email"),
       agency_signs: boolean2().optional().describe("The agency signs too (default: on a contract)"),
       signers: signers2
@@ -22906,8 +23318,8 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "The signed-in account, the organization and the scopes. Call it first: if nobody is signed in, the local server says so and login gives the user a link.",
-    input: object({})
+    description: "The signed-in account, the organization and the scopes. Call it first: if nobody is signed in, the local server says so and login gives the user a link. With include it also answers what this month has used up (build minutes, traffic, logs, email, awake hours, against the limits) and what the organization pays for, when that renews or ends, and where to cancel.",
+    input: object({ include: array(_enum(["usage", "billing"])).max(2).optional().describe("usage: this month against the plan's limits; billing: the subscription, read only (owner, admin or billing role)") })
   }),
   t2({
     name: "login",
@@ -22925,7 +23337,7 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "The organization's projects with their address, plan and status.",
+    description: "The organization's projects with their address, plan and status; hint is there when a live app answers with an error on its address.",
     input: object({ response_format: format2 })
   }),
   t2({
@@ -22934,7 +23346,7 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "One project: its environments and services with their addresses, the live deployment and the last deployment (with the failure code if it failed); stopped says why nothing runs when the whole project is paused or stopped.",
+    description: "One project: its environments and services with their addresses, the live deployment and the last deployment (with the failure code if it failed); stopped says why nothing runs when the whole project is paused or stopped. A live service whose address answers with an error has hint (what fails and the fix); last_restart says when and why the process stopped by itself (out of memory, an exit code) and how often in 24 hours; last_run is the last scheduled run of a cron service; security lists what the build scan found in the code.",
     input: object({ project: project2, response_format: format2 })
   }),
   t2({
@@ -22969,7 +23381,7 @@ var TOOLS = [
     title: "Deploy",
     scope: "deploy",
     readOnly: false,
-    description: "Start a deployment and return at once with deployment_id; then poll deployment_status until live or failed (on failure, explain_failure). Sources: folder (local server only: the folder is packed without .env*, .git, node_modules and what .gitignore excludes), repo (the connected GitHub branch, built now; connect_git first), or template (from list_templates: a direct template deploys at once; a repository template creates a new GitHub repository). Locally without sign-in the folder deploys before sign-in: only the user can see it, and the result has claim_url for them.",
+    description: "Start a deployment and return at once with deployment_id; then poll deployment_status until live or failed (on failure, explain_failure). Sources: folder (local server only: the folder is packed without .env*, .git, node_modules and what .gitignore excludes; without service, every service that its figala.toml builds goes with it, listed in also), repo (the connected GitHub branch, built now; connect_git first), or template (from list_templates: a direct template deploys at once; a repository template creates a new GitHub repository). Locally without sign-in the folder deploys before sign-in: only the user can see it, and the result has claim_url for them.",
     input: object({
       project: project2,
       service,
@@ -22979,6 +23391,7 @@ var TOOLS = [
       template: string2().optional().describe("A template id from list_templates: into an existing project (create_project makes one). A direct template deploys at once (no repository); a repository template creates a GitHub repository named repo_name"),
       repo_name: string2().optional().describe("With a repository template: the new repository's name"),
       redeploy: boolean2().optional().describe("true: deploy the live version again without a build, so changed variables take effect; with nothing live yet, the last attempt"),
+      predeploy: string2().max(2e3).optional().describe("With redeploy or repo: set the command that runs before each new version goes live, for example the migration that makes the tables (none: take it away). For a folder it goes into figala.toml"),
       environment: string2().optional().describe("The environment of the service (default production; for example pr-12)")
     })
   }),
@@ -22988,7 +23401,7 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "The service's deployments, newest first, with status, trigger and failure code; live marks the one serving now.",
+    description: "The service's deployments, newest first, with status, trigger and failure code; live marks the one serving now, with hint when its address answers with an error.",
     input: object({ project: project2, service, limit: int().min(1).max(50).default(10).describe("At most this many") })
   }),
   t2({
@@ -23028,7 +23441,7 @@ var TOOLS = [
     scope: "read",
     readOnly: true,
     idempotent: true,
-    description: "Why a deployment failed and how to fix it: the failure code, the cause found in the build or runtime log, up to five evidence lines, and the fix steps.",
+    description: "Why a deployment failed, or why a live one answers with an error (it has a hint), and how to fix it: the code, the cause found in the build or runtime log, up to five evidence lines, and the fix steps.",
     input: object({ deployment_id: string2() })
   }),
   t2({
@@ -23087,7 +23500,7 @@ var TOOLS = [
     scope: "deploy",
     readOnly: false,
     idempotent: true,
-    description: "Wake a sleeping preview or free production environment, as its first request would. A paused free project (7 days without real traffic) is resumed by this too. A free app cannot stay awake: always_awake true gets the checkout link of the Pro plan (402); so does waking after the account's 750 awake hours of the month are used up.",
+    description: "Wake a sleeping preview or free production environment, as its first request would. A paused free project (7 days without real traffic) is resumed by this too. A free app cannot stay awake: always_awake true gets the checkout link of the Pro plan (402); so does waking after the account's 750 awake hours of the month are used up. The app needs some seconds to start; answers says whether its address already responds.",
     input: object({
       project: project2,
       environment: string2().describe("The preview (for example pr-12) or production"),
@@ -23257,8 +23670,15 @@ var TOOLS = [
     readOnly: false,
     overwrites: true,
     idempotent: true,
-    description: "Connect a service to a GitHub repository: a push to the branch deploys. If the Figala Deploy app cannot see the repository, the result has github_connect_url: the user installs the app there, then call again.",
-    input: object({ project: project2, service, repo: string2().describe("owner/name"), branch: string2().optional() })
+    description: "Connect a GitHub repository: from then on a push to the branch deploys. In a project without a service it creates the service with the Postgres database and the migration command the code asks for, and starts the first build (deployment_id): no add_service before it. A service that never ran gets the same (then deploy with repo true); one that ran keeps its settings, and missing says what its code asks for and it does not have. If the Figala Deploy app cannot see the repository, the result has github_connect_url: the user installs the app there, then call again.",
+    input: object({
+      project: project2,
+      service,
+      repo: string2().describe("owner/name"),
+      branch: string2().optional(),
+      predeploy: string2().max(2e3).optional().describe("The command that runs before each new version goes live, for example the migration (default for a new service: what the code shows; none: no command)"),
+      database: boolean2().optional().describe("true: create a Postgres database, false: none (default for a new service: when the code asks for one)")
+    })
   }),
   t2({
     name: "list_previews",
@@ -24451,9 +24871,9 @@ var OAuthError = class OAuthError2 extends Error {
     if (typeof this !== "function") throw new TypeError("isInstance must be called on the class (e.g. `SdkError.isInstance(value)`); for callbacks use `v => SdkError.isInstance(v)`");
     return brandedHasInstance(this, value);
   }
-  constructor(code, message, errorUri) {
+  constructor(code2, message, errorUri) {
     super(message);
-    this.code = code;
+    this.code = code2;
     this.errorUri = errorUri;
     this.name = "OAuthError";
     stampErrorBrands(this, new.target);
@@ -24528,9 +24948,9 @@ var SdkError = class extends Error {
   * failure as `{ cause }` so it is reachable through the `Error.cause` chain that
   * loggers and error trackers walk.
   */
-  constructor(code, message, data, options) {
+  constructor(code2, message, data, options) {
     super(message, options);
-    this.code = code;
+    this.code = code2;
     this.data = data;
     this.name = "SdkError";
     stampErrorBrands(this, new.target);
@@ -24543,8 +24963,8 @@ var SdkHttpError = class extends SdkError {
   /**
   * @param options - Standard `ErrorOptions`, forwarded to `Error` (see {@linkcode SdkError}).
   */
-  constructor(code, message, data, options) {
-    super(code, message, data, options);
+  constructor(code2, message, data, options) {
+    super(code2, message, data, options);
     this.name = "SdkHttpError";
   }
   get status() {
@@ -25507,8 +25927,8 @@ var memo$1;
 function buildSchemas2025() {
   return memo$1 ??= build$1();
 }
-function isNonObjectJsonSchemaRoot(json) {
-  return json["type"] !== "object";
+function isNonObjectJsonSchemaRoot(json2) {
+  return json2["type"] !== "object";
 }
 var REF_REWRITE_DATA_POSITION_KEYS = /* @__PURE__ */ new Set([
   "const",
@@ -25775,7 +26195,7 @@ var rev2025Codec = {
       } : t3)
     };
   },
-  encodeErrorCode: (code) => code === -32002 ? -32602 : code,
+  encodeErrorCode: (code2) => code2 === -32002 ? -32602 : code2,
   checkInboundEnvelope: (_material) => void 0
 };
 function build() {
@@ -26729,9 +27149,9 @@ var ProtocolError = class ProtocolError2 extends Error {
     if (typeof this !== "function") throw new TypeError("isInstance must be called on the class (e.g. `SdkError.isInstance(value)`); for callbacks use `v => SdkError.isInstance(v)`");
     return brandedHasInstance(this, value);
   }
-  constructor(code, message, data) {
+  constructor(code2, message, data) {
     super(message);
-    this.code = code;
+    this.code = code2;
     this.data = data;
     this.name = "ProtocolError";
     stampErrorBrands(this, new.target);
@@ -26739,27 +27159,27 @@ var ProtocolError = class ProtocolError2 extends Error {
   /**
   * Factory method to create the appropriate error type based on the error code and data
   */
-  static fromError(code, message, data) {
-    if (code === ProtocolErrorCode.UrlElicitationRequired && data) {
+  static fromError(code2, message, data) {
+    if (code2 === ProtocolErrorCode.UrlElicitationRequired && data) {
       const errorData = data;
       if (errorData.elicitations) return new UrlElicitationRequiredError(errorData.elicitations, message);
     }
-    if (code === ProtocolErrorCode.UnsupportedProtocolVersion && data) {
+    if (code2 === ProtocolErrorCode.UnsupportedProtocolVersion && data) {
       const errorData = data;
       if (Array.isArray(errorData.supported) && typeof errorData.requested === "string") return new UnsupportedProtocolVersionError({
         supported: errorData.supported,
         requested: errorData.requested
       }, message);
     }
-    if (code === ProtocolErrorCode.InvalidParams || code === ProtocolErrorCode.ResourceNotFound) {
+    if (code2 === ProtocolErrorCode.InvalidParams || code2 === ProtocolErrorCode.ResourceNotFound) {
       const errorData = data;
-      if (typeof errorData?.uri === "string" && (code === ProtocolErrorCode.ResourceNotFound || Object.keys(errorData).length === 1)) return new ResourceNotFoundError(errorData.uri, message);
+      if (typeof errorData?.uri === "string" && (code2 === ProtocolErrorCode.ResourceNotFound || Object.keys(errorData).length === 1)) return new ResourceNotFoundError(errorData.uri, message);
     }
-    if (code === ProtocolErrorCode.MissingRequiredClientCapability && data) {
+    if (code2 === ProtocolErrorCode.MissingRequiredClientCapability && data) {
       const errorData = data;
       if (errorData.requiredCapabilities !== null && typeof errorData.requiredCapabilities === "object" && !Array.isArray(errorData.requiredCapabilities)) return new MissingRequiredClientCapabilityError({ requiredCapabilities: errorData.requiredCapabilities }, message);
     }
-    return new ProtocolError2(code, message, data);
+    return new ProtocolError2(code2, message, data);
   }
 };
 var ResourceNotFoundError = class extends ProtocolError {
@@ -27118,7 +27538,7 @@ var rev2026Codec = {
   encodeResult(method, result2, serverInfo) {
     return stampServerInfoMeta(fillCacheFields(method, stampResultType(method, enforceDeletedFields(method, result2))), serverInfo);
   },
-  encodeErrorCode: (code) => code === -32002 ? -32602 : code,
+  encodeErrorCode: (code2) => code2 === -32002 ? -32602 : code2,
   checkInboundEnvelope(material) {
     if (material.envelope === void 0) return "Request is missing the required _meta envelope for protocol revision 2026-07-28 (io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities)";
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(material.envelope);
@@ -28440,12 +28860,12 @@ var Protocol = class {
       return;
     }
     const capturedTransport = this._transport;
-    const sendErrorResponse = (code, message, data) => {
+    const sendErrorResponse = (code2, message, data) => {
       const errorResponse = {
         jsonrpc: "2.0",
         id: request.id,
         error: {
-          code,
+          code: code2,
           message,
           ...data !== void 0 && { data }
         }
@@ -29132,9 +29552,9 @@ var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   };
   exports.Name = Name;
   var _Code = class extends _CodeOrName {
-    constructor(code) {
+    constructor(code2) {
       super();
-      this._items = typeof code === "string" ? [code] : code;
+      this._items = typeof code2 === "string" ? [code2] : code2;
     }
     toString() {
       return this.str;
@@ -29159,13 +29579,13 @@ var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   exports._Code = _Code;
   exports.nil = new _Code("");
   function _2(strs, ...args) {
-    const code = [strs[0]];
+    const code2 = [strs[0]];
     let i = 0;
     while (i < args.length) {
-      addCodeArg(code, args[i]);
-      code.push(strs[++i]);
+      addCodeArg(code2, args[i]);
+      code2.push(strs[++i]);
     }
-    return new _Code(code);
+    return new _Code(code2);
   }
   exports._ = _2;
   const plus = new _Code("+");
@@ -29181,10 +29601,10 @@ var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
     return new _Code(expr);
   }
   exports.str = str3;
-  function addCodeArg(code, arg) {
-    if (arg instanceof _Code) code.push(...arg._items);
-    else if (arg instanceof Name) code.push(arg);
-    else code.push(interpolate2(arg));
+  function addCodeArg(code2, arg) {
+    if (arg instanceof _Code) code2.push(...arg._items);
+    else if (arg instanceof Name) code2.push(arg);
+    else code2.push(interpolate2(arg));
   }
   exports.addCodeArg = addCodeArg;
   function optimize(expr) {
@@ -29354,7 +29774,7 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
       }, usedValues, getCode);
     }
     _reduceValues(values, valueCode, usedValues = {}, getCode) {
-      let code = code_1.nil;
+      let code2 = code_1.nil;
       for (const prefix in values) {
         const vs2 = values[prefix];
         if (!vs2) continue;
@@ -29365,13 +29785,13 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
           let c = valueCode(name);
           if (c) {
             const def = this.opts.es5 ? exports.varKinds.var : exports.varKinds.const;
-            code = (0, code_1._)`${code}${def} ${name} = ${c};${this.opts._n}`;
-          } else if (c = getCode === null || getCode === void 0 ? void 0 : getCode(name)) code = (0, code_1._)`${code}${c}${this.opts._n}`;
+            code2 = (0, code_1._)`${code2}${def} ${name} = ${c};${this.opts._n}`;
+          } else if (c = getCode === null || getCode === void 0 ? void 0 : getCode(name)) code2 = (0, code_1._)`${code2}${c}${this.opts._n}`;
           else throw new ValueError(name);
           nameSet.set(name, UsedValueState.Completed);
         });
       }
-      return code;
+      return code2;
     }
   };
   exports.ValueScope = ValueScope;
@@ -29557,9 +29977,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
   };
   var AnyCode = class extends Node {
-    constructor(code) {
+    constructor(code2) {
       super();
-      this.code = code;
+      this.code = code2;
     }
     render({ _n: _n2 }) {
       return `${this.code};` + _n2;
@@ -29581,7 +30001,7 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       this.nodes = nodes;
     }
     render(opts) {
-      return this.nodes.reduce((code, n) => code + n.render(opts), "");
+      return this.nodes.reduce((code2, n) => code2 + n.render(opts), "");
     }
     optimizeNodes() {
       const { nodes } = this;
@@ -29625,9 +30045,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       this.condition = condition;
     }
     render(opts) {
-      let code = `if(${this.condition})` + super.render(opts);
-      if (this.else) code += "else " + this.else.render(opts);
-      return code;
+      let code2 = `if(${this.condition})` + super.render(opts);
+      if (this.else) code2 += "else " + this.else.render(opts);
+      return code2;
     }
     optimizeNodes() {
       super.optimizeNodes();
@@ -29738,10 +30158,10 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
   Return.kind = "return";
   var Try = class extends BlockNode {
     render(opts) {
-      let code = "try" + super.render(opts);
-      if (this.catch) code += this.catch.render(opts);
-      if (this.finally) code += this.finally.render(opts);
-      return code;
+      let code2 = "try" + super.render(opts);
+      if (this.catch) code2 += this.catch.render(opts);
+      if (this.finally) code2 += this.finally.render(opts);
+      return code2;
     }
     optimizeNodes() {
       var _a3, _b;
@@ -29843,17 +30263,17 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       return this;
     }
     object(...keyValues) {
-      const code = ["{"];
+      const code2 = ["{"];
       for (const [key, value] of keyValues) {
-        if (code.length > 1) code.push(",");
-        code.push(key);
+        if (code2.length > 1) code2.push(",");
+        code2.push(key);
         if (key !== value || this.opts.es5) {
-          code.push(":");
-          (0, code_1.addCodeArg)(code, value);
+          code2.push(":");
+          (0, code_1.addCodeArg)(code2, value);
         }
       }
-      code.push("}");
-      return new code_1._Code(code);
+      code2.push("}");
+      return new code_1._Code(code2);
     }
     if(condition, thenBody, elseBody) {
       this._blockNode(new If(condition));
@@ -31806,18 +32226,18 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   }
   function stringArrayToHexStripped(input) {
     let acc = "";
-    let code = 0;
+    let code2 = 0;
     let i = 0;
     for (i = 0; i < input.length; i++) {
-      code = input[i].charCodeAt(0);
-      if (code === 48) continue;
-      if (!(code >= 48 && code <= 57 || code >= 65 && code <= 70 || code >= 97 && code <= 102)) return "";
+      code2 = input[i].charCodeAt(0);
+      if (code2 === 48) continue;
+      if (!(code2 >= 48 && code2 <= 57 || code2 >= 65 && code2 <= 70 || code2 >= 97 && code2 <= 102)) return "";
       acc += input[i];
       break;
     }
     for (i += 1; i < input.length; i++) {
-      code = input[i].charCodeAt(0);
-      if (!(code >= 48 && code <= 57 || code >= 65 && code <= 70 || code >= 97 && code <= 102)) return "";
+      code2 = input[i].charCodeAt(0);
+      if (!(code2 >= 48 && code2 <= 57 || code2 >= 65 && code2 <= 70 || code2 >= 97 && code2 <= 102)) return "";
       acc += input[i];
     }
     return acc;
@@ -32061,13 +32481,13 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       }
       if (isPathCharacter(ch)) output += ch;
       else {
-        const code = input.charCodeAt(i);
-        if (code < 128) output += isEscapeSafe(code) ? ch : BYTE_HEX[code];
-        else if (code < 55296 || code > 57343) output += percentEncodeNonAscii(code);
-        else if (code <= 56319 && i + 1 < input.length) {
+        const code2 = input.charCodeAt(i);
+        if (code2 < 128) output += isEscapeSafe(code2) ? ch : BYTE_HEX[code2];
+        else if (code2 < 55296 || code2 > 57343) output += percentEncodeNonAscii(code2);
+        else if (code2 <= 56319 && i + 1 < input.length) {
           const low = input.charCodeAt(i + 1);
           if (low >= 56320 && low <= 57343) {
-            output += percentEncodeNonAscii(65536 + (code - 55296 << 10) + (low - 56320));
+            output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
             i++;
           } else output += percentEncodeNonAscii(65533);
         } else output += percentEncodeNonAscii(65533);
@@ -32091,13 +32511,13 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       if (ch === "/") firstSegment = false;
       if (isPathCharacter(ch) && (ch !== ":" || !firstSegment)) output += ch;
       else {
-        const code = input.charCodeAt(i);
-        if (code < 128) output += BYTE_HEX[code];
-        else if (code < 55296 || code > 57343) output += percentEncodeNonAscii(code);
-        else if (code <= 56319 && i + 1 < input.length) {
+        const code2 = input.charCodeAt(i);
+        if (code2 < 128) output += BYTE_HEX[code2];
+        else if (code2 < 55296 || code2 > 57343) output += percentEncodeNonAscii(code2);
+        else if (code2 <= 56319 && i + 1 < input.length) {
           const low = input.charCodeAt(i + 1);
           if (low >= 56320 && low <= 57343) {
-            output += percentEncodeNonAscii(65536 + (code - 55296 << 10) + (low - 56320));
+            output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
             i++;
           } else output += percentEncodeNonAscii(65533);
         } else output += percentEncodeNonAscii(65533);
@@ -32119,13 +32539,13 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       }
       if (isAllowed(ch)) output += ch;
       else {
-        const code = input.charCodeAt(i);
-        if (code < 128) output += BYTE_HEX[code];
-        else if (code < 55296 || code > 57343) output += percentEncodeNonAscii(code);
-        else if (code <= 56319 && i + 1 < input.length) {
+        const code2 = input.charCodeAt(i);
+        if (code2 < 128) output += BYTE_HEX[code2];
+        else if (code2 < 55296 || code2 > 57343) output += percentEncodeNonAscii(code2);
+        else if (code2 <= 56319 && i + 1 < input.length) {
           const low = input.charCodeAt(i + 1);
           if (low >= 56320 && low <= 57343) {
-            output += percentEncodeNonAscii(65536 + (code - 55296 << 10) + (low - 56320));
+            output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
             i++;
           } else output += percentEncodeNonAscii(65533);
         } else output += percentEncodeNonAscii(65533);
@@ -32162,13 +32582,13 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       }
       if (isQueryFragmentCharacter(ch)) output += ch;
       else {
-        const code = input.charCodeAt(i);
-        if (code < 128) output += isEscapeSafe(code) ? ch : BYTE_HEX[code];
-        else if (code < 55296 || code > 57343) output += percentEncodeNonAscii(code);
-        else if (code <= 56319 && i + 1 < input.length) {
+        const code2 = input.charCodeAt(i);
+        if (code2 < 128) output += isEscapeSafe(code2) ? ch : BYTE_HEX[code2];
+        else if (code2 < 55296 || code2 > 57343) output += percentEncodeNonAscii(code2);
+        else if (code2 <= 56319 && i + 1 < input.length) {
           const low = input.charCodeAt(i + 1);
           if (low >= 56320 && low <= 57343) {
-            output += percentEncodeNonAscii(65536 + (code - 55296 << 10) + (low - 56320));
+            output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
             i++;
           } else output += percentEncodeNonAscii(65533);
         } else output += percentEncodeNonAscii(65533);
@@ -34599,11 +35019,11 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
           }
         }
         function getFormat(fmtDef) {
-          const code = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
+          const code2 = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
           const fmt = gen.scopeValue("formats", {
             key: schema,
             ref: fmtDef,
-            code
+            code: code2
           });
           if (typeof fmtDef == "object" && !(fmtDef instanceof RegExp)) return [
             fmtDef.type || "string",
@@ -36186,8 +36606,8 @@ var require_formats = /* @__PURE__ */ __commonJSMin(((exports) => {
     if (!matches) return false;
     const year = +matches[1];
     const month = +matches[2];
-    const day2 = +matches[3];
-    return month >= 1 && month <= 12 && day2 >= 1 && day2 <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+    const day3 = +matches[3];
+    return month >= 1 && month <= 12 && day3 >= 1 && day3 <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
   }
   function compareDate(d1, d2) {
     if (!(d1 && d2)) return void 0;
@@ -36202,16 +36622,16 @@ var require_formats = /* @__PURE__ */ __commonJSMin(((exports) => {
       if (!matches) return false;
       const hr2 = +matches[1];
       const min = +matches[2];
-      const sec = +matches[3];
+      const sec2 = +matches[3];
       const tz = matches[4];
       const tzSign = matches[5] === "-" ? -1 : 1;
       const tzH = +(matches[6] || 0);
       const tzM = +(matches[7] || 0);
       if (tzH > 23 || tzM > 59 || strictTimeZone && !tz) return false;
-      if (hr2 <= 23 && min <= 59 && sec < 60) return true;
+      if (hr2 <= 23 && min <= 59 && sec2 < 60) return true;
       const utcMin = min - tzM * tzSign;
       const utcHr = hr2 - tzH * tzSign - (utcMin < 0 ? 1 : 0);
-      return (utcHr === 23 || utcHr === -1) && (utcMin === 59 || utcMin === -1) && sec < 61;
+      return (utcHr === 23 || utcHr === -1) && (utcMin === 59 || utcMin === -1) && sec2 < 61;
     };
   }
   function compareTime(s1, s22) {
@@ -36751,11 +37171,11 @@ function coerceEmbeddedInputRequest(method, key, entry) {
 function syntheticElicitationId() {
   const webCrypto = globalThis.crypto;
   if (webCrypto?.randomUUID !== void 0) return webCrypto.randomUUID();
-  const bytes = new Uint8Array(16);
-  webCrypto.getRandomValues(bytes);
-  bytes[6] = bytes[6] & 15 | 64;
-  bytes[8] = bytes[8] & 63 | 128;
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const bytes2 = new Uint8Array(16);
+  webCrypto.getRandomValues(bytes2);
+  bytes2[6] = bytes2[6] & 15 | 64;
+  bytes2[8] = bytes2[8] & 63 | 128;
+  const hex = [...bytes2].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 function legacyShimFailure(method, message) {
@@ -37546,9 +37966,9 @@ var McpServer = class {
     if (Object.hasOwn(this._toolInputSchemaJson, name)) return this._toolInputSchemaJson[name];
     if (tool.inputSchema === void 0) return EMPTY_OBJECT_JSON_SCHEMA;
     try {
-      const json = standardSchemaToJsonSchema(tool.inputSchema, "input");
-      this._toolInputSchemaJson[name] = json;
-      return json;
+      const json2 = standardSchemaToJsonSchema(tool.inputSchema, "input");
+      this._toolInputSchemaJson[name] = json2;
+      return json2;
     } catch {
       return;
     }
@@ -38100,10 +38520,10 @@ var EMPTY_OBJECT_JSON_SCHEMA = {
   properties: {}
 };
 function convertListedInputSchema(name, inputSchema) {
-  const json = standardSchemaToJsonSchema(inputSchema, "input");
-  const scan = scanXMcpHeaderDeclarations(json);
+  const json2 = standardSchemaToJsonSchema(inputSchema, "input");
+  const scan = scanXMcpHeaderDeclarations(json2);
   if (!scan.valid) console.warn(`[mcp-sdk] tool '${name}' carries an invalid x-mcp-header declaration and will be excluded by conforming Streamable HTTP clients: ${scan.reason}`);
-  return json;
+  return json2;
 }
 function convertOutputSchemaJson(outputSchema) {
   if (outputSchema === void 0) return void 0;
@@ -38341,6 +38761,10 @@ function notificationToServerEvent(method, uri) {
 var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 
 // mcp/src/server.ts
+var closed = (def) => {
+  const names = Object.keys(def.input.shape);
+  return names.length ? strictObject(def.input.shape, { error: (i) => i.code === "unrecognized_keys" ? `unknown parameter ${i.keys.map((k2) => `"${k2}"`).join(", ")}; ${def.name} takes: ${names.join(", ")}` : void 0 }) : def.input;
+};
 var confirmSchema = object({ confirm: boolean2().meta({ title: "Yes, go ahead" }) });
 function toolError(e) {
   const err = e;
@@ -38359,7 +38783,7 @@ function buildServer(o) {
     server.registerTool(def.name, {
       title: def.title,
       description: def.description,
-      inputSchema: def.input,
+      inputSchema: closed(def),
       annotations: {
         title: def.title,
         readOnlyHint: def.readOnly,
@@ -38569,16 +38993,16 @@ async function run2(ctx, command, flags) {
       const onTerm = forward("SIGTERM");
       process.on("SIGINT", onInt);
       process.on("SIGTERM", onTerm);
-      const done = (code) => {
+      const done = (code2) => {
         process.off("SIGINT", onInt);
         process.off("SIGTERM", onTerm);
-        resolve12(code);
+        resolve12(code2);
       };
       child.on("error", (e) => {
         ctx.out.warn(e.code === "ENOENT" ? `${command[0]}: command not found` : e.message);
         done(e.code === "ENOENT" ? 127 : EXIT.error);
       });
-      child.on("exit", (code, signal) => done(code ?? (signal ? 128 : EXIT.error)));
+      child.on("exit", (code2, signal) => done(code2 ?? (signal ? 128 : EXIT.error)));
     });
   } finally {
     for (const l of listeners) await l.close();
@@ -38586,7 +39010,7 @@ async function run2(ctx, command, flags) {
 }
 
 // src/mcp.ts
-import { readFileSync as readFileSync11 } from "node:fs";
+import { readFileSync as readFileSync12 } from "node:fs";
 import { basename as basename5, isAbsolute as isAbsolute2, relative as relative3, resolve as resolve10, sep as sep2 } from "node:path";
 
 // node_modules/@modelcontextprotocol/server/dist/stdio.mjs
@@ -38664,7 +39088,7 @@ var StdioServerTransport = class {
   send(message) {
     if (this._closed) return Promise.reject(/* @__PURE__ */ new Error("StdioServerTransport is closed"));
     return new Promise((resolve12, reject) => {
-      const json = serializeMessage(message);
+      const json2 = serializeMessage(message);
       let settled = false;
       const onError = (error2) => {
         if (settled) return;
@@ -38681,7 +39105,7 @@ var StdioServerTransport = class {
         resolve12();
       };
       this._stdout.once("error", onError);
-      if (this._stdout.write(json)) {
+      if (this._stdout.write(json2)) {
         if (settled) return;
         settled = true;
         this._stdout.off("error", onError);
@@ -38819,11 +39243,11 @@ function serveStdio(factory, options = {}) {
     } catch {
     }
   };
-  const writeErrorResponse = (id, code, message, data) => wire.send({
+  const writeErrorResponse = (id, code2, message, data) => wire.send({
     jsonrpc: "2.0",
     id,
     error: {
-      code,
+      code: code2,
       message,
       ...data !== void 0 && { data }
     }
@@ -39071,14 +39495,14 @@ function serveStdio(factory, options = {}) {
     state = { phase: "closed" };
     if (current.phase === "probe" || current.phase === "pinned") current.instance.product.close().catch((error2) => reportError2(toError(error2)));
   };
-  const started = wire.start().catch((error2) => {
+  const started2 = wire.start().catch((error2) => {
     reportError2(toError(error2));
     throw error2;
   });
-  started.catch(() => {
+  started2.catch(() => {
   });
   return { close: async () => {
-    await started.catch(() => {
+    await started2.catch(() => {
     });
     await closeAll();
   } };
@@ -39383,6 +39807,7 @@ var ref = (name, key) => `\${{${name}.${key}}}`;
 var SECRET_KEY = /(SECRET|PASSWORD|PASSWD|PASS$|_PWD$|TOKEN|PRIVATE|CREDENTIAL|API_?KEY|ACCESS_?KEY|AUTH_?KEY|SIGNING_?KEY|ENCRYPTION_?KEY|APP_KEY|DSN|SALT$|PEPPER)/i;
 var RANDOM_SECRET = /^(?!.*(AWS|S3|STRIPE|OPENAI|ANTHROPIC|GOOGLE|GITHUB|GITLAB|SLACK|SMTP|MAIL|TWILIO|OAUTH|OIDC|CLIENT|WEBHOOK_URL)).*(SECRET|SECRET_KEY(_BASE)?|JWT|SESSION|COOKIE|ENCRYPTION_?KEY|SIGNING_?KEY|HASH_?KEY|SALT|PEPPER|AUTH_?KEY|INTERNAL_(API_)?(TOKEN|KEY)|RUNNERS_AUTH_TOKEN)/i;
 var NOT_SECRET_VALUE = /^(true|false|yes|no|on|off|none|[0-9]{1,6})?$/i;
+var SECRET_VALUE = /(?<![A-Za-z0-9])([sr]k_(live|test)_[A-Za-z0-9]{3,}|whsec_[A-Za-z0-9+/=]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{16,}|(AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])|xox[abeoprs]-[A-Za-z0-9-]{10,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|npm_[A-Za-z0-9]{30,}|sk-(ant|proj|svcacct)-[A-Za-z0-9_-]{10,}|fgl_[A-Za-z0-9_-]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY/;
 var RESERVED_ENV = /^(PORT|HOSTNAME|FIGALA_.*)$/;
 var ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 var RUNNERS = /* @__PURE__ */ new Set([
@@ -39513,7 +39938,7 @@ function portsOf(raw) {
   const best = list3.find((x) => !notHttp.has(x.c)) ?? list3[0] ?? null;
   return { container: best?.c ?? null, host: best?.h ?? null, udp, more: list3.length > 1 ? list3.length - 1 : 0 };
 }
-function shell(v2) {
+function shell2(v2) {
   if (v2 === void 0 || v2 === null) return null;
   if (!Array.isArray(v2)) {
     const s3 = known(str(v2));
@@ -39620,7 +40045,7 @@ function composeToFigala(text3, opts = {}) {
       const job = items3.find((x) => x.key === dep);
       if (!job) continue;
       const same = job.image ? job.image === it2.image : JSON.stringify(job.raw.build) === JSON.stringify(it2.raw.build);
-      const cmd = shell(job.raw.command) ?? shell(job.raw.entrypoint);
+      const cmd = shell2(job.raw.command) ?? shell2(job.raw.entrypoint);
       if (same && cmd) {
         predeploy.set(it2.key, cmd);
         oneShot.add(job.key);
@@ -39727,6 +40152,7 @@ function composeToFigala(text3, opts = {}) {
       if (dbKeys.user && /USER/i.test(key) && v2 && (v2 === dbVal(0) || main2.engine === "postgres" && v2 === "postgres")) return ref(DB_NAME, dbKeys.user);
       if (dbKeys.name && /(NAME|DATABASE|_DB|DBNAME)$/i.test(key) && v2 && (v2 === dbVal(2) || main2.engine === "postgres" && !dbVal(2) && v2 === (dbVal(0) ?? "postgres"))) return ref(DB_NAME, dbKeys.name);
     }
+    if (SECRET_VALUE.test(v2)) return { skip: "it looks like a secret" };
     if (SECRET_KEY.test(key) && !NOT_SECRET_VALUE.test(v2)) {
       const known2 = generated.get(v2);
       if (known2) return known2;
@@ -39763,11 +40189,11 @@ function composeToFigala(text3, opts = {}) {
     }
     if (it2.container && (pub || !!it2.container)) out.push(`port = ${it2.container}`);
     else if (pub) note("warning", it2.key, "the port is unknown: set `port`.");
-    const health = pub ? healthOf(raw) : null;
-    if (health) out.push(`health = ${q3(health)}`);
+    const health2 = pub ? healthOf(raw) : null;
+    if (health2) out.push(`health = ${q3(health2)}`);
     const pre = predeploy.get(it2.key);
     if (pre) out.push(`predeploy = ${q3(pre)}`);
-    const entry = shell(raw.entrypoint), cmd = shell(raw.command);
+    const entry = shell2(raw.entrypoint), cmd = shell2(raw.command);
     if (entry || cmd) {
       const full = [entry, cmd].filter(Boolean).join(" ");
       const first = full.split(/\s+/)[0];
@@ -39897,6 +40323,56 @@ async function redeployService(api, svc, client2) {
   return out(b2.deployment_id, b2.id, true);
 }
 
+// src/setup.ts
+import { existsSync as existsSync10 } from "node:fs";
+import { join as join11 } from "node:path";
+function missingNotes(r, client2) {
+  if (!r.detected) return [];
+  const notes = signNotes(r.detected, { database_url: !!r.database_url, predeploy: r.predeploy ?? null, config_file: r.config_file ?? !!r.config }, client2);
+  return r.database_error ? [`The database could not be created: ${r.database_error}`, ...notes] : notes;
+}
+function madeNotes(r) {
+  const from = r.detected?.database?.from;
+  return [
+    ...r.database_id && !r.config ? [`A Postgres database is created for it${from ? ` (${from})` : ""}; its address is in DATABASE_URL.`] : [],
+    ...r.predeploy && !r.config ? [`Before each new version goes live, \`${r.predeploy}\` runs${r.detected?.migration?.command === r.predeploy ? ` (${r.detected.migration.from})` : ""}.`] : []
+  ];
+}
+async function seenSetup(api, serviceId) {
+  const r = await api.request("GET", `/v1/services/${serviceId}/detect`).catch(() => null);
+  return r?.data?.detected ? r.data : null;
+}
+var missingSetupOf = async (api, serviceId, client2) => {
+  const r = await seenSetup(api, serviceId);
+  return r ? missingNotes(r, client2) : [];
+};
+async function hintStep(api, serviceId, hint, client2) {
+  const exact = hint.status === null || hint.status >= 500 ? await missingSetupOf(api, serviceId, client2) : [];
+  return exact.length ? exact.join(" ") : hint.fix[0] ?? "";
+}
+var predeployValue = (v2) => /^(none)?$/i.test(v2.trim()) ? null : v2.trim();
+async function savePredeploy(ctx, api, serviceId, command, o) {
+  await api.request("PATCH", `/v1/services/${serviceId}`, { body: { predeploy_cmd: command } });
+  const file = o.localFile && existsSync10(join11(ctx.root, "figala.toml")) || !!(await seenSetup(api, serviceId))?.config_file;
+  return !file ? null : command ? `figala.toml describes this service, and the next deployment from the file takes its value: write predeploy = ${JSON.stringify(command)} into the service there too.` : "figala.toml describes this service: if it has a predeploy line, take it out there too, or the next deployment from the file sets it again.";
+}
+async function setUpConnected(ctx, api, svc, r, ask) {
+  const d = !svc.live_deployment_id && !svc.last_deployment && !r.config_file ? r.detected : null, seen = {};
+  if ((ask.database ?? !!d?.database) && !r.database_url) {
+    try {
+      const made = (await api.request("POST", `/v1/environments/${svc.environment_id}/databases`, { body: {} })).data;
+      Object.assign(seen, { database_id: made.id, database_url: true });
+    } catch (e) {
+      if (ask.database || !(e instanceof CliError) || Number(e.data?.status ?? 0) >= 500) throw e;
+      seen.database_error = e.message;
+    }
+  }
+  const found = d?.migration?.sure && !r.predeploy && (r.database_url || seen.database_url) ? d.migration.command : void 0;
+  const predeploy = ask.predeploy !== void 0 ? ask.predeploy : found;
+  const warning = predeploy === void 0 ? null : await savePredeploy(ctx, api, svc.id, predeploy, { localFile: false });
+  return { seen: { ...seen, ...predeploy !== void 0 ? { predeploy } : {} }, warning };
+}
+
 // src/mcp-tools.ts
 var SECRET = /^(password|secret|secret_access_key|token|agent_token|smtp_url|api_key|access_token|refresh_token)$/i;
 function noSecrets(v2) {
@@ -39956,7 +40432,13 @@ async function waitWhile(ctx, seconds, get2, going, first) {
   }
   return x;
 }
+var STARTING = "The app is still starting; the first request can take up to a minute. project_status shows its state, logs what it prints.";
+var started = async (ctx, api, projectId) => {
+  const w2 = await waitAwake(ctx, api, projectId, { tries: 12, totalMs: 3e4 }).catch(() => null);
+  return { ...w2 ?? {}, ...w2?.answers ? {} : { next_step: STARTING } };
+};
 var notReachable = (d) => d.status === "starting" && d.hint?.code === "start.not_reachable";
+var probeFails = (d) => d.status === "starting" && /^start\.(refused|status|timeout|not_http)$/.test(d.hint?.code ?? "");
 var deploymentView = (d, detailed) => ({
   id: d.id,
   status: d.status,
@@ -39965,10 +40447,13 @@ var deploymentView = (d, detailed) => ({
   trigger: d.trigger,
   failure: d.failure ?? null,
   ...d.hint ? { hint: d.hint } : {},
+  ...d.security ? { security: d.security } : {},
   created_at: d.created_at,
   live_at: d.live_at,
+  ...d.stages ? { stages: detailed || !UNDERWAY.includes(d.status) ? d.stages : d.stages.slice(-1) } : {},
+  ...d.cold_build && d.status === "building" ? { note: "The first build of a service has no cache yet, so it takes longer; the next ones are faster." } : {},
   ...detailed ? { reason: d.reason, events: d.events, image_digest: d.image_digest } : {},
-  ...d.status === "failed" ? { next_step: "Call explain_failure with this deployment_id." } : notReachable(d) ? { next_step: `Do not wait for it. ${d.hint.fix[0]} Then deploy again: the new deployment replaces this one.` } : UNDERWAY.includes(d.status) ? { next_step: "Call deployment_status again with wait_seconds 50." } : {}
+  ...d.status === "failed" ? { next_step: "Call explain_failure with this deployment_id." } : notReachable(d) ? { next_step: `Do not wait for it. ${d.hint.fix[0]} Then deploy again: the new deployment replaces this one.` } : probeFails(d) ? { next_step: `${d.hint.fix[0]} Then deploy again: the new deployment replaces this one. Only if the app does long work at its start, call deployment_status again with wait_seconds 50.` } : UNDERWAY.includes(d.status) ? { next_step: "Call deployment_status again with wait_seconds 50." } : d.status === "live" && d.hint ? { next_step: d.hint.fix[0] } : {}
 });
 async function answerOf(ctx, api, d) {
   if (!(Date.now() - Date.parse(d.live_at ?? "") < 6e5)) return null;
@@ -39976,18 +40461,18 @@ async function answerOf(ctx, api, d) {
   const url2 = (svc?.urls ?? []).find((u2) => /^https:\/\/[a-z0-9-]+\.figala\.app\/?$/.test(u2)) ?? null;
   return svc?.live_deployment_id === d.id ? firstAnswer(url2, ctx.outside ?? ctx.fetch, ctx.sleep, { tries: 1, timeoutMs: 6e3 }) : null;
 }
-function toolNextStep(code, side, a) {
-  if (code === "project.already_claimed") return "Call deploy again without project to update it; manage_project with action rename changes its name. For a second, separate project repeat this call.";
-  if (code === "sandbox.expired") return "Call deploy again for a new one and give the user its claim_url at once; or call login first, then the app goes straight into their account.";
-  if (code === "project.unknown") return `Pass project (its slug or id; list_projects lists them). If there is none yet, call create_project first, then repeat this call with it${side === "local" && !a.template && !a.repo ? "; or deploy the folder: that creates the project" : ""}.`;
-  if (code === "project.not_found") return "Call list_projects for the projects of this organization, or create_project for a new one.";
+function toolNextStep(code2, side, a) {
+  if (code2 === "project.already_claimed") return "Call deploy again without project to update it; manage_project with action rename changes its name. For a second, separate project repeat this call.";
+  if (code2 === "sandbox.expired") return "Call deploy again for a new one and give the user its claim_url at once; or call login first, then the app goes straight into their account.";
+  if (code2 === "project.unknown") return `Pass project (its slug or id; list_projects lists them). If there is none yet, call create_project first, then repeat this call with it${side === "local" && !a.template && !a.repo ? "; or deploy the folder: that creates the project" : ""}.`;
+  if (code2 === "project.not_found") return "Call list_projects for the projects of this organization, or create_project for a new one.";
   return null;
 }
 var SIGN_IN = "Call the login tool, give the user its link, and call login again after they approved.";
-function signInStep(code, linked) {
-  if (code === "auth.required" && !linked) return needSignIn().data.next_step;
-  if (code === "sandbox.daily_limit" || code === "sandbox.no_capacity") return `Do not deploy again before sign-in. ${SIGN_IN} Then deploy: signed in there is no such limit.`;
-  if (code === "sandbox.claimed") return `${SIGN_IN} Then deploy: it updates the same project.`;
+function signInStep(code2, linked) {
+  if (code2 === "auth.required" && !linked) return needSignIn().data.next_step;
+  if (code2 === "sandbox.daily_limit" || code2 === "sandbox.no_capacity") return `Do not deploy again before sign-in. ${SIGN_IN} Then deploy: signed in there is no such limit.`;
+  if (code2 === "sandbox.claimed") return `${SIGN_IN} Then deploy: it updates the same project.`;
   return `${SIGN_IN} Then repeat this call.`;
 }
 function toolHandlers(mk, o) {
@@ -40006,7 +40491,7 @@ function toolHandlers(mk, o) {
   };
   return {
     ...agencyHandlers(h, { readFile: o.readFile }),
-    whoami: h(async (ctx) => {
+    whoami: h(async (ctx, a) => {
       const api = await ctx.api();
       if (api.auth.kind === "none") {
         await sandboxState(ctx).catch(() => null);
@@ -40020,7 +40505,10 @@ function toolHandlers(mk, o) {
         };
       }
       const me2 = (await api.request("GET", "/v1/me")).data;
+      const inc = a?.include ?? [];
       return {
+        ...inc.includes("usage") ? { usage: await readUsage(api) } : {},
+        ...inc.includes("billing") ? { billing: await readBilling(ctx, api) } : {},
         signed_in: true,
         user: me2.user ? { email: me2.user.email, name: me2.user.name } : null,
         organization: me2.organization,
@@ -40031,8 +40519,8 @@ function toolHandlers(mk, o) {
     }),
     list_projects: h(async (ctx) => ({ projects: await listProjects(await signedIn(ctx)) })),
     project_status: h(async (ctx, a) => {
-      const { project: project3, o: o2 } = await target2(ctx, a);
-      const stop = stopped(o2), all = stop ? { stopped: stop.reason, next_step: stop.say } : {};
+      const { api, project: project3, o: o2 } = await target2(ctx, a), stop = stopped(o2), bad = o2.services.find((s3) => s3.hint), ill = o2.services.find((s3) => trouble(s3)), what = ill && trouble(ill);
+      const all = stop ? { stopped: stop.reason, next_step: stop.say } : bad ? { next_step: `${bad.name}: ${await hintStep(api, bad.id, bad.hint, "mcp")}` } : what ? { next_step: `${ill.name}: ${what.what} ${what.next} Call logs with service "${ill.name}".` } : {};
       if (a.response_format === "detailed") return { project: project3, ...o2, ...all };
       return {
         project: { id: o2.id, slug: o2.slug, url: o2.url, plan: project3.plan },
@@ -40044,7 +40532,11 @@ function toolHandlers(mk, o) {
           primary: s3.primary,
           url: s3.urls[0] ?? null,
           live_deployment_id: s3.live_deployment_id,
-          last_deployment: s3.last_deployment ? { id: s3.last_deployment.id, status: s3.last_deployment.status, failure_code: s3.last_deployment.failure?.code ?? null } : null
+          last_deployment: s3.last_deployment ? { id: s3.last_deployment.id, status: s3.last_deployment.status, failure_code: s3.last_deployment.failure?.code ?? null } : null,
+          ...s3.hint ? { hint: s3.hint } : {},
+          ...s3.security ? { security: s3.security } : {},
+          ...s3.last_restart ? { last_restart: s3.last_restart } : {},
+          ...s3.last_run ? { last_run: s3.last_run } : {}
         }))
       };
     }),
@@ -40085,11 +40577,22 @@ function toolHandlers(mk, o) {
     }),
     deploy: h(async (ctx, a) => {
       if ([a.folder !== void 0, !!a.repo, !!a.template, !!a.redeploy].filter(Boolean).length > 1) throw new CliError("give one source: folder, repo, template or redeploy", EXIT.usage, { code: "deploy.one_source" });
+      if (a.predeploy !== void 0 && !a.redeploy && !a.repo) throw new CliError("predeploy goes with redeploy or repo", EXIT.usage, {
+        code: "deploy.predeploy_source",
+        next_step: `For a folder write predeploy = ${JSON.stringify(a.predeploy)} under [services.<name>] in its figala.toml, then deploy the folder.`
+      });
+      const setPredeploy = async (api, svc) => {
+        if (a.predeploy === void 0) return {};
+        const predeploy = predeployValue(a.predeploy), warning = await savePredeploy(ctx, api, svc.id, predeploy, { localFile: false });
+        return { predeploy, ...warning ? { warning } : {} };
+      };
       if (a.redeploy) {
         const { api, svc, o: o2 } = await svcTarget(ctx, a);
+        const set = await setPredeploy(api, svc);
         const r = await redeployService(api, svc, "mcp");
         return {
           deployment_id: r.deployment_id,
+          ...set,
           ...r.rebuild ? { build_id: r.build_id } : {},
           redeploy_of: r.redeploy_of,
           service: svc.name,
@@ -40109,8 +40612,9 @@ function toolHandlers(mk, o) {
       }
       if (a.repo) {
         const { api, svc, o: o2 } = await svcTarget(ctx, a);
+        const set = await setPredeploy(api, svc);
         const b2 = (await api.request("POST", `/v1/services/${svc.id}/builds`, { body: { source: "git", deploy: true, ...a.ref ? { ref: a.ref } : {} } })).data;
-        return { deployment_id: b2.deployment_id, build_id: b2.id, service: svc.name, url: serviceUrl(svc, o2.url), next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
+        return { deployment_id: b2.deployment_id, build_id: b2.id, ...set, service: svc.name, url: serviceUrl(svc, o2.url), next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
       }
       if (!o.deployFolder) {
         throw new CliError("the remote server cannot see local files: deploy a repository or a template", EXIT.usage, {
@@ -40130,7 +40634,8 @@ function toolHandlers(mk, o) {
         created_at: d.created_at,
         live_at: d.live_at,
         failure_code: d.failure?.code ?? null,
-        live: d.id === svc.live_deployment_id
+        live: d.id === svc.live_deployment_id,
+        ...d.hint ? { hint: d.hint } : {}
       })) };
     }),
     deployment_status: h(async (ctx, a) => {
@@ -40143,7 +40648,8 @@ function toolHandlers(mk, o) {
       );
       const claim3 = d.status === "live" && api.auth.kind === "sandbox" && ctx.sandbox ? await claimPart(ctx, api, ctx.sandbox) : null;
       const answer = d.status === "live" && api.auth.kind !== "sandbox" ? await answerOf(ctx, api, d) : null;
-      return { ...deploymentView(d, a.response_format === "detailed"), ...answer ? { first_answer: answer, ...answer.status !== 404 ? { next_step: answer.fix } : {} } : {}, ...claim3 ? { url: ctx.sandbox.url, ...claim3.data, next_step: claim3.say } : {} };
+      const missing = answer && answer.status >= 500 ? await missingSetupOf(api, d.service_id, "mcp") : [];
+      return { ...deploymentView(d, a.response_format === "detailed"), ...answer ? { first_answer: answer, ...missing.length || answer.status !== 404 ? { next_step: missing.length ? missing.join(" ") : answer.fix } : {} } : {}, ...claim3 ? { url: ctx.sandbox.url, ...claim3.data, next_step: claim3.say } : {} };
     }),
     logs: h(async (ctx, a) => {
       const limit = a.limit ?? 100;
@@ -40193,8 +40699,12 @@ function toolHandlers(mk, o) {
     wake_environment: h(async (ctx, a) => {
       const { api, o: o2 } = await target2(ctx, a);
       const e = pickEnvironment(o2, a.environment);
-      if (o2.status === "paused" && !a.always_awake) return { environment: e.name, resumed: true, ...(await api.request("POST", `/v1/projects/${o2.id}/resume`)).data };
-      return { environment: e.name, ...(await api.request("POST", `/v1/environments/${e.id}/wake`, a.always_awake ? { body: { always_awake: true } } : {})).data };
+      if (o2.status === "paused" && !a.always_awake) {
+        const r = (await api.request("POST", `/v1/projects/${o2.id}/resume`)).data;
+        return { environment: e.name, resumed: true, ...r, ...r.awake ? await started(ctx, api, o2.id) : {} };
+      }
+      const w2 = (await api.request("POST", `/v1/environments/${e.id}/wake`, a.always_awake ? { body: { always_awake: true } } : {})).data;
+      return { environment: e.name, ...w2, ...w2.changed && e.kind === "production" ? await started(ctx, api, o2.id) : w2.changed ? { next_step: STARTING } : {} };
     }),
     set_env: h(async (ctx, a) => {
       const { api, path, name } = await scopePath2(ctx, a);
@@ -40290,8 +40800,8 @@ function toolHandlers(mk, o) {
           return { project: project3.slug, ...(await api.request("POST", `/v1/projects/${project3.id}/pause`)).data, next_step: "resume brings it back; without that it is deleted on deletion_date, after two emails." };
         }
         case "resume": {
-          const { api, project: project3 } = await proj();
-          return { project: project3.slug, ...(await api.request("POST", `/v1/projects/${project3.id}/resume`)).data };
+          const { api, project: project3 } = await proj(), r = (await api.request("POST", `/v1/projects/${project3.id}/resume`)).data;
+          return { project: project3.slug, ...r, ...r.awake ? await started(ctx, api, project3.id) : {} };
         }
         case "rename": {
           const address = need2("address").trim().toLowerCase().replace(/\.figala\.app$/, ""), { api, project: project3 } = await proj();
@@ -40485,10 +40995,13 @@ function toolHandlers(mk, o) {
         }
       }
       const c = d.status === "pending_dns" || d.status === "failed" ? await connectInfo(api, `/v1/domains/${d.id}`) : null;
+      const next = d.status === "active" ? null : d.status === "pending_dns" || d.status === "pending_verification" ? `${dnsForUser(c)} The platform checks on its own every minute; call domain_status again to see it.` : d.reason === "cutover.ready" ? `${d.reason_text} Then call domain_status again.` : d.status === "failed" ? `${d.reason_text ?? "The domain failed."} The user fixes the records, then call domain_status with check true.` : "The certificate is on its way, usually a few minutes: call domain_status again in a minute.";
       return {
         hostname: d.hostname,
         status: d.status,
         reason: d.reason_text,
+        ...d.status !== "active" && d.detail ? { dns_answers: d.detail } : {},
+        ...next ? { next_step: next } : {},
         ssl_status: d.ssl_status,
         ...dnsFields(c, d.records),
         records: d.status === "active" ? [] : withHosts(d.records, c),
@@ -40497,14 +41010,33 @@ function toolHandlers(mk, o) {
       };
     }),
     connect_git: h(async (ctx, a) => {
+      const branch = a.branch ? { branch: a.branch } : {}, predeploy = a.predeploy === void 0 ? void 0 : predeployValue(a.predeploy);
+      const t3 = await target2(ctx, a);
+      if (!t3.o.services.length && !a.service) {
+        const r2 = (await t3.api.request("POST", `/v1/projects/${t3.o.id}/repository`, { body: { repository: a.repo, ...branch, ...predeploy !== void 0 ? { predeploy } : {}, ...a.database !== void 0 ? { database: a.database } : {} } })).data;
+        const d = r2.builds?.[0]?.deployment_id ?? r2.deployments?.[0]?.deployment_id, set2 = madeNotes(r2), missing2 = missingNotes(r2, "mcp");
+        return {
+          ...r2,
+          ...d ? { deployment_id: d } : {},
+          url: t3.o.url,
+          ...set2.length ? { set_up: set2 } : {},
+          ...missing2.length ? { missing: missing2 } : {},
+          next_step: [...missing2, `The first build runs: ${d ? "call deployment_status with deployment_id and wait_seconds 50" : "call project_status"}. After that a push to ${r2.branch} deploys.`].join(" ")
+        };
+      }
       const { api, svc } = await svcTarget(ctx, a);
-      const r = (await api.request("PUT", `/v1/services/${svc.id}/source`, { body: { provider: "github", repo: a.repo, ...a.branch ? { branch: a.branch } : {} } })).data;
-      return { service: svc.name, ...r, next_step: "A push to the branch deploys; deploy with repo true builds it now." };
+      const r = (await api.request("PUT", `/v1/services/${svc.id}/source`, { body: { provider: "github", repo: a.repo, ...branch } })).data;
+      const { seen, warning } = await setUpConnected(ctx, api, svc, r, { predeploy, database: a.database });
+      Object.assign(r, seen);
+      const set = madeNotes(r), missing = missingNotes(r, "mcp");
+      return { service: svc.name, ...r, ...set.length ? { set_up: set } : {}, ...warning ? { warning } : {}, ...missing.length ? { missing } : {}, next_step: [...missing, "A push to the branch deploys; deploy with repo true builds it now."].join(" ") };
     }),
     list_previews: h(async (ctx, a) => {
       const { api, o: o2 } = await target2(ctx, a);
       const envs = (await api.request("GET", `/v1/projects/${o2.id}/environments`)).data ?? [];
-      return { previews: envs.filter((e) => e.kind === "preview").map((e) => ({ name: e.name, ...e.preview })) };
+      const list3 = envs.filter((e) => e.kind === "preview").map((e) => ({ name: e.name, ...e.preview }));
+      const broken = list3.filter((e) => e.config?.error && !e.config.error.startsWith("plan: "));
+      return { previews: list3, ...broken.length ? { next_step: `Fix figala.toml on the branch of ${broken.map((e) => e.name).join(", ")} and push: production would refuse it after the merge.` } : {} };
     }),
     set_protection: h(async (ctx, a) => {
       const { api, o: o2 } = await target2(ctx, a);
@@ -40628,20 +41160,33 @@ function inside(ctx, folder) {
   return dir;
 }
 async function deployFolder(ctx, a) {
-  const s3 = await startDeploy(ctx, { dir: inside(ctx, a.folder), project: a.project, service: a.service, env: a.environment });
-  const out = { deployment_id: s3.r.deployment_id, build_id: s3.r.build_id, ...s3.r.upload ? { files: s3.r.upload.files } : {}, ...s3.r.variables_not_set ? { variables_not_set: s3.r.variables_not_set } : {}, ...s3.extra, next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
+  const s3 = await startDeploy(ctx, { dir: inside(ctx, a.folder), project: a.project, service: a.service, env: a.environment }, "mcp");
+  const out = { deployment_id: s3.r.deployment_id, build_id: s3.r.build_id, ...s3.r.upload ? { files: s3.r.upload.files } : {}, ...s3.r.variables_not_set ? { variables_not_set: s3.r.variables_not_set } : {}, ...s3.r.also ? { also: s3.r.also } : {}, ...s3.extra, next_step: "Call deployment_status with deployment_id and wait_seconds 50." };
   const sb = s3.extra.sandbox;
   if (sb?.id) {
     const c = await claimPart(ctx, s3.api, sb);
     Object.assign(out, c.data, { next_step: `${c.say} Meanwhile call deployment_status with deployment_id and wait_seconds 50; when the app is live, it returns claim_url again, a new one if this has expired.` });
   }
+  if (s3.r.also) out.next_step += ` The same folder also deploys ${s3.r.also.map((x) => x.service).join(", ")} (also): check their deployment_id the same way.`;
+  if (Array.isArray(s3.extra.warnings)) out.next_step += ` ${s3.extra.warnings.join(" ")}`;
   if (s3.r.variables_not_set) out.next_step += ` The page is built without the variables in variables_not_set: ask the user for their values, ${sb?.id ? `put them in figala.toml under ${envTable(s3.extra.service?.name)}` : "set them with set_env"}, and deploy again.`;
   return out;
+}
+function readConfigFile(ctx, folder) {
+  const file = resolve10(inside(ctx, folder), "figala.toml");
+  try {
+    return readFileSync12(file, "utf8");
+  } catch {
+    throw new CliError(`no figala.toml in ${relative3(ctx.root, resolve10(file, "..")) || "the working folder"}`, EXIT.usage, {
+      code: "config.not_found",
+      next_step: "Pass the text as config, or the folder that holds figala.toml as folder (relative to the working folder). figala.toml is optional: deploy works without one."
+    });
+  }
 }
 function readFile(ctx, path) {
   const file = inside(ctx, path);
   try {
-    return { name: basename5(file), bytes: new Uint8Array(readFileSync11(file)) };
+    return { name: basename5(file), bytes: new Uint8Array(readFileSync12(file)) };
   } catch {
     throw new CliError(`cannot read ${path}`, EXIT.usage, { code: "mcp.no_such_file", next_step: "Pass a file relative to the working folder." });
   }
@@ -40656,7 +41201,7 @@ async function localServer(mk, version2) {
   return buildServer({ where: "local", version: version2, handlers: localHandlers(mk), agency: agency2 });
 }
 function localHandlers(mk) {
-  const shared = toolHandlers(mk, { side: "local", deployFolder, readConfig: (ctx, a) => readFileSync11(resolve10(inside(ctx, a.folder), "figala.toml"), "utf8"), readFile });
+  const shared = toolHandlers(mk, { side: "local", deployFolder, readConfig: (ctx, a) => readConfigFile(ctx, a.folder), readFile });
   return {
     ...shared,
     login: async () => {
@@ -40689,18 +41234,18 @@ function runMcp(opts, version2) {
 }
 
 // src/commands/project.ts
-import { existsSync as existsSync10, readFileSync as readFileSync12, statSync as statSync3, writeFileSync as writeFileSync6 } from "node:fs";
-import { basename as basename6, dirname as dirname3, join as join10, resolve as resolve11 } from "node:path";
+import { existsSync as existsSync11, readFileSync as readFileSync13, statSync as statSync4, writeFileSync as writeFileSync6 } from "node:fs";
+import { basename as basename6, dirname as dirname3, join as join12, resolve as resolve11 } from "node:path";
 function fromCompose(ctx, from, project3) {
   const typed = from ? [ctx.options.cwd ?? process.cwd(), ctx.root].map((d) => resolve11(d, from)) : [];
-  const file = from ? typed.find((f2) => existsSync10(f2)) ?? typed[0] : COMPOSE_FILES.map((f2) => join10(ctx.root, f2)).find((f2) => existsSync10(f2));
+  const file = from ? typed.find((f2) => existsSync11(f2)) ?? typed[0] : COMPOSE_FILES.map((f2) => join12(ctx.root, f2)).find((f2) => existsSync11(f2));
   if (!file) return null;
   const refuse = (message, next_step) => new CliError(message, EXIT.usage, { code: "init.compose_invalid", path: file, next_step });
-  if (!existsSync10(file) || !statSync3(file).isFile()) throw refuse(`no such file: ${from}`, "Pass the path of a Docker Compose file, relative to this folder.");
+  if (!existsSync11(file) || !statSync4(file).isFile()) throw refuse(`no such file: ${from}`, "Pass the path of a Docker Compose file, relative to this folder.");
   if (dirname3(file) !== resolve11(ctx.root)) ctx.out.info("The paths in the Compose file are relative to its own folder: check `root` and `dockerfile` in figala.toml.");
   try {
-    if (statSync3(file).size > COMPOSE_MAX) throw new ComposeError(`the file is larger than ${COMPOSE_MAX / 1024} KiB`);
-    const compose = composeToFigala(readFileSync12(file, "utf8"), { project: project3 });
+    if (statSync4(file).size > COMPOSE_MAX) throw new ComposeError(`the file is larger than ${COMPOSE_MAX / 1024} KiB`);
+    const compose = composeToFigala(readFileSync13(file, "utf8"), { project: project3 });
     if (from || compose.web) return { file, compose };
     ctx.out.info(`${basename6(file)} has only supporting services, so figala.toml describes the folder. To convert it anyway: figala init --from ${basename6(file)}`);
     return null;
@@ -40712,11 +41257,11 @@ function fromCompose(ctx, from, project3) {
   }
 }
 async function init(ctx, flags) {
-  const file = join10(ctx.root, "figala.toml");
-  if (existsSync10(file) && !flags.force) {
+  const file = join12(ctx.root, "figala.toml");
+  if (existsSync11(file) && !flags.force) {
     throw new CliError("figala.toml already exists", EXIT.usage, { code: "init.exists", path: file, next_step: "Edit it, or pass --force to write it again." });
   }
-  const d = detectProject(ctx.root);
+  const d = await detectProject(ctx.root), m2 = d.signs.migration;
   const names = [d.packageName, basename6(ctx.root)].filter((n) => Boolean(n));
   const name = flags.name ?? names.map(suggestProjectName).find(Boolean);
   if (!name) throw new UsageError(`cannot derive a project name from ${ctx.root}: ${names.map((n) => `"${n}" ${projectNameProblems(n).join(", ") || "is not usable"}`).join("; ")}. Pass --name <name>.`);
@@ -40725,7 +41270,8 @@ async function init(ctx, flags) {
   const c = fromCompose(ctx, flags.from, name);
   if (c) {
     writeFileSync6(file, c.compose.toml);
-    const { services: services2, set_after, notes, web } = c.compose;
+    const { services: services2, set_after, web } = c.compose;
+    const notes2 = [...c.compose.notes, ...web && !/^predeploy = /m.test(c.compose.toml) ? signNotes(d.signs, { database_url: true, predeploy: null, config_file: true }, "cli").map((message) => ({ level: "warning", service: web, message })) : []];
     const later = Object.entries(set_after).flatMap(([s3, keys]) => keys.map((k2) => `figala env set ${k2} --service ${s3} --stdin`));
     ctx.out.result(
       {
@@ -40735,12 +41281,12 @@ async function init(ctx, flags) {
         web,
         services: services2,
         set_after,
-        notes,
+        notes: notes2,
         next_step: `Read the notes and check figala.toml, then \`figala deploy\`.${later.length ? " After it, set the variables in set_after, then `figala redeploy`." : ""}`
       },
       [
         `Wrote ${file} from ${basename6(c.file)}.`,
-        ...notes.map((n) => `${n.level === "warning" ? "! " : "  "}${n.service ? `${n.service}: ` : ""}${n.message}`),
+        ...notes2.map((n) => `${n.level === "warning" ? "! " : "  "}${n.service ? `${n.service}: ` : ""}${n.message}`),
         ...later.length ? ["Set after the first deploy:", ...later.map((l) => `  ${l}`)] : [],
         "Next: figala deploy"
       ].join("\n")
@@ -40748,13 +41294,14 @@ async function init(ctx, flags) {
     return EXIT.ok;
   }
   writeFileSync6(file, renderToml(name, d));
+  const notes = signNotes(d.signs, { database_url: d.wantsPostgres, predeploy: m2?.sure ? m2.command : null, config_file: true }, "cli");
   ctx.out.result(
-    { path: file, project: name, detected: d, next_step: "Check figala.toml, then `figala deploy`." },
-    `Wrote ${file} (${d.framework ?? d.runtime ?? "unknown"}${d.wantsPostgres ? ", Postgres" : ""}). Next: figala deploy`
+    { path: file, project: name, detected: d, ...notes.length ? { notes } : {}, next_step: `Check figala.toml${notes.length ? " and read the notes" : ""}, then \`figala deploy\`.` },
+    [`Wrote ${file} (${[d.framework ?? d.runtime ?? "unknown", ...d.wantsPostgres ? ["Postgres"] : [], ...m2?.sure ? [`migration: ${m2.command}`] : []].join(", ")}).`, ...notes.map((n) => `! ${n}`), "Next: figala deploy"].join("\n")
   );
   return EXIT.ok;
 }
-async function link(ctx, key) {
+async function link2(ctx, key) {
   const api = await signedIn(ctx);
   if (!key) {
     const all = await listProjects(api);
@@ -40809,7 +41356,8 @@ async function projects(ctx, args = [], flags = { yes: false }) {
   }
   if (args[0]) throw new UsageError("usage: figala projects [delete <project> | deleted | restore <project> | erase <project>]");
   const all = await listProjects(api);
-  ctx.out.result({ projects: all }, all.length ? all.map((p2) => `${p2.slug.padEnd(26)} ${p2.plan.padEnd(9)} ${p2.status.padEnd(10)} ${p2.url}`).join("\n") : "No projects yet.");
+  ctx.out.result({ projects: all }, all.length ? all.map((p2) => `${p2.slug.padEnd(26)} ${p2.plan.padEnd(9)} ${p2.status.padEnd(10)} ${p2.url}${p2.hint ? `
+    ${p2.hint.service}: ${p2.hint.message}` : ""}`).join("\n") : "No projects yet.");
   return EXIT.ok;
 }
 async function status(ctx, flags) {
@@ -40836,11 +41384,21 @@ async function status(ctx, flags) {
   const { project: project3, api } = await currentProject(ctx, api0, flags.project);
   const o = await overview(api, project3.id);
   const services2 = o.services.map(svcView), stop = stopped(o);
-  const lines = [`${o.slug}  ${project3.plan}  ${o.url}`, ...stop ? [stop.say] : [], ...services2.map((s3) => `  ${s3.name.padEnd(16)} ${String(s3.last_deployment?.status ?? "never deployed").padEnd(12)} ${s3.urls[0] ?? ""}${s3.last_deployment?.failure ? `
-    ${s3.last_deployment.failure.code}: ${s3.last_deployment.failure.message ?? ""}` : ""}`)];
-  ctx.out.result({ project: { id: o.id, slug: o.slug, plan: project3.plan, status: o.status ?? project3.status, url: o.url }, ...stop ? { stopped: stop.reason, next_step: stop.say } : {}, services: services2, environments: o.environments }, lines.join("\n"));
+  const bad = o.services.find((s3) => s3.hint), step = bad ? await hintStep(api, bad.id, bad.hint, "cli") : null;
+  const lines = [`${o.slug}  ${project3.plan}  ${o.url}`, ...stop ? [stop.say] : [], ...o.services.map((s3) => `  ${s3.name.padEnd(16)} ${String(s3.last_deployment?.status ?? "never deployed").padEnd(12)} ${s3.urls[0] ?? ""}${s3.last_deployment?.failure ? `
+    ${s3.last_deployment.failure.code}: ${s3.last_deployment.failure.message ?? ""}` : ""}${s3.hint ? `
+    ${s3.hint.message}${s3.id === bad?.id ? `
+    ${step}` : ""}` : ""}${baj(s3)}${s3.security ? `
+    ${s3.security.message} ${s3.security.url}` : ""}`)];
+  ctx.out.result({ project: { id: o.id, slug: o.slug, plan: project3.plan, status: o.status ?? project3.status, url: o.url }, ...stop ? { stopped: stop.reason, next_step: stop.say } : step ? { next_step: `${bad.name}: ${step}` } : {}, services: services2, environments: o.environments }, lines.join("\n"));
   return EXIT.ok;
 }
+var baj = (s3) => {
+  const b2 = trouble(s3);
+  return b2 ? `
+    ${b2.what}
+    ${b2.next}` : "";
+};
 var svcView = (s3) => ({
   id: s3.id,
   name: s3.name,
@@ -40848,7 +41406,11 @@ var svcView = (s3) => ({
   primary: s3.primary,
   urls: s3.urls,
   live_deployment_id: s3.live_deployment_id,
-  last_deployment: s3.last_deployment
+  last_deployment: s3.last_deployment,
+  ...s3.hint ? { hint: s3.hint } : {},
+  ...s3.security ? { security: s3.security } : {},
+  ...s3.last_restart ? { last_restart: s3.last_restart } : {},
+  ...s3.last_run ? { last_run: s3.last_run } : {}
 });
 async function open2(ctx, flags) {
   const api0 = await ctx.api();
@@ -40903,19 +41465,38 @@ async function deployments(ctx, flags) {
     created_at: d.created_at,
     live_at: d.live_at,
     failure: d.failure?.code ?? null,
-    live: d.id === svc.live_deployment_id
+    live: d.id === svc.live_deployment_id,
+    ...d.hint ? { hint: d.hint } : {}
   }));
+  const hint = rows.find((r) => r.hint)?.hint;
   ctx.out.result(
     { service: { id: svc.id, name: svc.name }, live_deployment_id: svc.live_deployment_id, deployments: rows },
-    table(rows.map((r) => ({ ...r, id: `${r.live ? "*" : " "}${r.id}` })), ["id", "status", "trigger", "created_at", "failure"]) || "No deployments yet."
+    table(rows.map((r) => ({ ...r, id: `${r.live ? "*" : " "}${r.id}` })), ["id", "status", "trigger", "created_at", "failure"]) + (hint ? `
+${hint.message} ${hint.fix[0]}` : "") || "No deployments yet."
   );
   return EXIT.ok;
 }
 async function redeploy(ctx, flags) {
   const { api, o, svc } = await serviceTarget(ctx, flags);
-  const r = await redeployService(api, svc, "cli");
+  const predeploy = flags.predeploy === void 0 ? void 0 : predeployValue(flags.predeploy);
+  if (predeploy !== void 0) {
+    const warning = await savePredeploy(ctx, api, svc.id, predeploy, { localFile: !flags.project });
+    ctx.out.info(predeploy ? `${svc.name}: \`${predeploy}\` runs before each new version goes live` : `${svc.name}: no pre-deploy command`);
+    if (warning) ctx.out.warn(warning);
+  }
+  const r = await redeployService(api, svc, "cli").catch((e) => {
+    if (!(e instanceof CliError) || predeploy === void 0) throw e;
+    const message = `${e.message} (the pre-deploy command is saved)`;
+    throw new CliError(message, e.exit, { ...e.data, message, predeploy });
+  });
   if (r.from === "last_attempt") ctx.out.info(`${svc.name} has no live version yet: ${r.rebuild ? "building the last code again" : "starting the last attempt again"}`);
-  return finish(ctx, api, { build_id: r.build_id, deployment_id: r.deployment_id }, flags, { service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), redeploy_of: r.redeploy_of });
+  return finish(
+    ctx,
+    api,
+    { build_id: r.build_id, deployment_id: r.deployment_id, setup: () => missingSetupOf(api, svc.id, "cli") },
+    flags,
+    { service: { id: svc.id, name: svc.name }, url: serviceUrl(svc, o.url), redeploy_of: r.redeploy_of, ...predeploy !== void 0 ? { predeploy } : {} }
+  );
 }
 async function rollback(ctx, id, flags) {
   const { api, o, svc } = await serviceTarget(ctx, flags);
@@ -40960,8 +41541,12 @@ async function services(ctx, args, flags) {
   const [sub, name] = args;
   switch (sub ?? "list") {
     case "list": {
-      const rows = o.services.filter((s3) => !flags.env || s3.environment_id === pickEnvironment(o, flags.env).id).map((s3) => ({ name: s3.name, environment: envName(s3.environment_id), type: s3.type, status: s3.last_deployment?.status ?? "", url: s3.urls[0] ?? "", id: s3.id }));
-      ctx.out.result({ services: rows }, table(rows, ["name", "environment", "type", "status", "url"]) || "No services yet: `figala deploy`.");
+      const rows = o.services.filter((s3) => !flags.env || s3.environment_id === pickEnvironment(o, flags.env).id).map((s3) => {
+        const t3 = trouble(s3);
+        return { name: s3.name, environment: envName(s3.environment_id), type: s3.type, status: s3.last_deployment?.status ?? "", url: s3.urls[0] ?? "", id: s3.id, ...t3 ? { problem: t3.what, next_step: t3.next } : {} };
+      });
+      const bad = rows.flatMap((r) => "problem" in r ? [`${r.name} (${r.environment}): ${r.problem} ${r.next_step}`] : []);
+      ctx.out.result({ services: rows }, [table(rows, ["name", "environment", "type", "status", "url"]) || "No services yet: `figala deploy`.", ...bad].join("\n"));
       return EXIT.ok;
     }
     case "delete": {
@@ -41006,11 +41591,11 @@ async function services(ctx, args, flags) {
 }
 
 // src/commands/source.ts
-import { readdirSync as readdirSync2, readFileSync as readFileSync13 } from "node:fs";
-import { join as join11 } from "node:path";
+import { readdirSync as readdirSync3, readFileSync as readFileSync14 } from "node:fs";
+import { join as join13 } from "node:path";
 function emptyFolder(root) {
   try {
-    return readdirSync2(root).every((n) => n === ".figala" || n === ".git" || n === ".DS_Store");
+    return readdirSync3(root).every((n) => n === ".figala" || n === ".git" || n === ".DS_Store");
   } catch {
     return false;
   }
@@ -41045,14 +41630,15 @@ async function ensureProject(ctx, flag, o) {
 var namesProject = (e, made, again) => e instanceof CliError ? new CliError(e.message, e.exit, { ...e.data, ...made, next_step: typeof e.data?.next_step === "string" ? `${e.data.next_step} ${again}` : again }) : e;
 function cloneOf(root, repo) {
   try {
-    return readFileSync13(join11(root, ".git", "config"), "utf8").split("\n").some((l) => /^\s*url\s*=/.test(l) && l.trim().replace(/\.git$/, "").toLowerCase().match(/github\.com[:/](.+)$/)?.[1] === repo.toLowerCase());
+    return readFileSync14(join13(root, ".git", "config"), "utf8").split("\n").some((l) => /^\s*url\s*=/.test(l) && l.trim().replace(/\.git$/, "").toLowerCase().match(/github\.com[:/](.+)$/)?.[1] === repo.toLowerCase());
   } catch {
     return false;
   }
 }
 async function gitConnect(ctx, repo, flags) {
-  if (!repo || !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repo)) throw new UsageError("usage: figala git connect <owner/repo> [--branch <branch>] [--no-deploy]");
+  if (!repo || !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/.test(repo)) throw new UsageError('usage: figala git connect <owner/repo> [--branch <branch>] [--predeploy "<command>"] [--database | --no-database] [--no-deploy]');
   const name = repo.slice(repo.indexOf("/") + 1), branch = flags.branch ? { branch: flags.branch } : {};
+  const predeploy = flags.predeploy === void 0 ? void 0 : predeployValue(flags.predeploy);
   const { project: project3, api, created, linked } = await ensureProject(ctx, flags.project, {
     name,
     base: name,
@@ -41062,7 +41648,7 @@ async function gitConnect(ctx, repo, flags) {
     check: async (a) => {
       const org = a.auth.org ?? (await a.request("GET", "/v1/me", { noOrg: true })).data?.organization?.id;
       const list3 = org ? await a.request("GET", `/v1/orgs/${org}/repositories`).then((r2) => r2.data).catch(() => null) : null;
-      if (list3 && !list3.repositories.some((x) => x.full_name.toLowerCase() === repo.toLowerCase()) && list3.installations.every((i) => i.reachable)) throw new CliError(`Figala cannot see ${repo} yet`, EXIT.error, {
+      if (list3 && !list3.repositories.some((x2) => x2.full_name.toLowerCase() === repo.toLowerCase()) && list3.installations.every((i) => i.reachable)) throw new CliError(`Figala cannot see ${repo} yet`, EXIT.error, {
         code: "source.repo_not_found",
         github_connect_url: list3.github_connect_url,
         next_step: "Open github_connect_url and pick the repository, then run the same command again."
@@ -41070,34 +41656,38 @@ async function gitConnect(ctx, repo, flags) {
     }
   });
   const at2 = linked ? "" : ` --project ${project3.slug}`, made = created ? { created_project: { id: project3.id, slug: project3.slug } } : {};
+  const say = (r2, first, next) => {
+    const done2 = madeNotes(r2), missing = missingNotes(r2, "cli").map((n) => at2 ? n.replace(/figala (redeploy|db create)/g, `figala $1${at2}`) : n);
+    return { extra: { ...done2.length ? { set_up: done2 } : {}, ...missing.length ? { missing } : {}, next_step: [...missing, next].join(" ") }, text: [first, ...done2, ...missing].join("\n") };
+  };
   const o = created ? null : await overview(api, project3.id);
   if (!o?.services.length) {
     if (flags.service) throw new CliError(`no service ${flags.service} in project ${project3.slug}`, EXIT.usage, { code: "service.not_found", next_step: "Leave out --service: the repository's service is created with it." });
     if (flags.noDeploy) throw new CliError(`project ${project3.slug} has no service to connect`, EXIT.usage, { code: "service.not_found", ...made, next_step: `Leave out --no-deploy: \`figala git connect ${repo}${at2}\` creates the service from the repository and builds it.` });
-    const r2 = await api.request("POST", `/v1/projects/${project3.id}/repository`, { body: { repository: repo, ...branch } }).then((x) => x.data, (e) => {
+    const r2 = await api.request("POST", `/v1/projects/${project3.id}/repository`, { body: { repository: repo, ...branch, ...predeploy !== void 0 ? { predeploy } : {}, ...flags.database !== void 0 ? { database: flags.database } : {} } }).then((x3) => x3.data, (e) => {
       throw created ? namesProject(e, made, `Then run \`figala git connect ${repo}${at2}\` again.`) : e;
     });
-    ctx.out.result(
-      { ...r2, ...made, next_step: `The first build runs: \`figala status${at2}\` shows when it is live. After that a push to ${r2.branch} deploys.` },
-      `${project3.slug} is connected to ${r2.repository} (${r2.branch}); the first build runs. Follow it: figala status${at2}`
-    );
+    const x2 = say(r2, `${project3.slug} is connected to ${r2.repository} (${r2.branch}); the first build runs. Follow it: figala status${at2}`, `The first build runs: \`figala status${at2}\` shows when it is live. After that a push to ${r2.branch} deploys.`);
+    ctx.out.result({ ...r2, ...made, ...x2.extra }, x2.text);
     return EXIT.ok;
   }
   const svc = pickService(o, flags.service, ctx.link?.service_id);
   const r = (await api.request("PUT", `/v1/services/${svc.id}/source`, { body: { provider: "github", repo, ...branch } })).data;
+  const { seen, warning } = await setUpConnected(ctx, api, svc, r, { predeploy, database: flags.database });
+  Object.assign(r, seen);
+  if (warning) ctx.out.warn(warning);
   const done = { service: { id: svc.id, name: svc.name }, ...r };
   if (flags.noDeploy) {
-    ctx.out.result({ ...done, next_step: `Push to ${r.branch} to deploy; follow it with \`figala status${at2}\`.` }, `${svc.name} is connected to ${r.repo} (${r.branch}): a push deploys.`);
+    const x2 = say(r, `${svc.name} is connected to ${r.repo} (${r.branch}): a push deploys.`, `Push to ${r.branch} to deploy; follow it with \`figala status${at2}\`.`);
+    ctx.out.result({ ...done, ...x2.extra }, x2.text);
     return EXIT.ok;
   }
-  const b2 = await api.request("POST", `/v1/services/${svc.id}/builds`, { body: { source: "git", deploy: true } }).then((x) => x.data, (e) => {
+  const b2 = await api.request("POST", `/v1/services/${svc.id}/builds`, { body: { source: "git", deploy: true } }).then((x2) => x2.data, (e) => {
     const message = `${svc.name} is connected to ${r.repo}, but the build did not start: ${e.message}`;
     throw e instanceof CliError ? new CliError(message, e.exit, { ...e.data, message, connected: done }) : e;
   });
-  ctx.out.result(
-    { ...done, build_id: b2.id, ...b2.deployment_id ? { deployment_id: b2.deployment_id } : {}, next_step: `The build runs: \`figala status${at2}\` shows when it is live. After that a push to ${r.branch} deploys.` },
-    `${svc.name} is connected to ${r.repo} (${r.branch}); building it now. Follow it: figala status${at2}`
-  );
+  const x = say(r, `${svc.name} is connected to ${r.repo} (${r.branch}); building it now. Follow it: figala status${at2}`, `The build runs: \`figala status${at2}\` shows when it is live. After that a push to ${r.branch} deploys.`);
+  ctx.out.result({ ...done, build_id: b2.id, ...b2.deployment_id ? { deployment_id: b2.deployment_id } : {}, ...x.extra }, x.text);
   return EXIT.ok;
 }
 var suffix = () => Math.random().toString(36).slice(2, 6).padEnd(4, "0");
@@ -41150,7 +41740,20 @@ async function templates2(ctx, sub, args, flags) {
 }
 
 // src/main.ts
-var VERSION = true ? "0.4.4" : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+var VERSION = true ? "0.4.5" : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+function commandArgs(name, cmd, v2, given2, tail) {
+  if (cmd.projectArg && given2.length === 1) {
+    if (typeof v2.project === "string" && v2.project !== given2[0]) throw new UsageError(`two projects: ${given2[0]} and --project ${v2.project}`);
+    v2.project = given2[0];
+    return [];
+  }
+  const sub = typeof cmd.args === "object" ? given2[0] : void 0;
+  const max = cmd.projectArg ? 1 : typeof cmd.args === "object" ? sub !== void 0 && Object.hasOwn(cmd.args, sub) ? cmd.args[sub] + 1 : void 0 : cmd.args;
+  const extra = tail.length && (name === "run" || name === "wp") ? given2[0] : tail.length && name === "job" && sub === "run" ? given2[1] : max !== void 0 ? given2[max] : void 0;
+  if (extra === void 0) return given2;
+  const hint = given2.indexOf(extra) > (sub ? 1 : 0) ? "" : cmd.options.service ? `; for a service write --service ${extra}` : cmd.options.project ? `; for a project write --project ${extra}` : "";
+  throw new UsageError(`figala ${name}${sub ? ` ${sub}` : ""} does not take "${extra}"${hint}. Usage: ${cmd.usage}`);
+}
 var GLOBAL = {
   json: { type: "boolean", desc: "JSON on stdout (the default for agents)" },
   api: { type: "string", desc: "API address (default https://api.figala.dev, or FIGALA_API_URL)" },
@@ -41173,9 +41776,10 @@ var TARGET = {
   project: { type: "string", desc: "project slug or id (default: the linked one)" },
   service: { type: "string", desc: "service name (default: the primary one)" }
 };
+var WAIT_SEC = 2400;
 var WAIT = {
   "no-wait": { type: "boolean", desc: "return without waiting" },
-  timeout: { type: "string", desc: "seconds to wait (default 900)" }
+  timeout: { type: "string", desc: `seconds to wait (default ${WAIT_SEC})` }
 };
 var CLIENT = { type: "string", desc: "the client's name, email or id" };
 var PERSON = {
@@ -41187,9 +41791,11 @@ var PERSON = {
   "tax-id": { type: "string", desc: "tax or VAT number in documents" }
 };
 var target3 = (v2) => ({ project: str2(v2.project), service: str2(v2.service) });
-var wait = (v2) => ({ wait: !v2["no-wait"], timeoutSec: num(v2.timeout, "timeout", 900) });
+var wait = (v2) => ({ wait: !v2["no-wait"], timeoutSec: num(v2.timeout, "timeout", WAIT_SEC) });
+var GIT_USAGE = 'figala git connect <owner/repo> [--branch <branch>] [--predeploy "<command>"] [--database | --no-database] [--no-deploy]';
 var COMMANDS = {
   login: {
+    args: 0,
     summary: "Sign in (device code; for an agent it prints a link for the user and exits with 3)",
     usage: "figala login [--continue] [--with-token < token.txt] [--no-browser]",
     options: {
@@ -41214,22 +41820,25 @@ var COMMANDS = {
       { continue: !!v2.continue, withToken: !!v2["with-token"], noBrowser: !!v2["no-browser"], timeoutSec: num(v2.timeout, "timeout", 900) }
     )
   },
-  logout: { summary: "Sign out and remove the stored credentials", usage: "figala logout", options: {}, run: (ctx) => logout(ctx) },
-  whoami: { summary: "Who is signed in, in which organization, with which scopes", usage: "figala whoami", options: {}, run: (ctx) => whoami(ctx) },
-  orgs: { summary: "List the organizations, or set the default one", usage: "figala orgs [use <slug|id>]", options: {}, run: (ctx, _v, a) => orgs(ctx, a[0], a[1]) },
+  logout: { args: 0, summary: "Sign out and remove the stored credentials", usage: "figala logout", options: {}, run: (ctx) => logout(ctx) },
+  whoami: { args: 0, summary: "Who is signed in, in which organization, with which scopes", usage: "figala whoami", options: {}, run: (ctx) => whoami(ctx) },
+  orgs: { args: { use: 1 }, summary: "List the organizations, or set the default one", usage: "figala orgs [use <slug|id>]", options: {}, run: (ctx, _v, a) => orgs(ctx, a[0], a[1]) },
   projects: {
+    args: { delete: 1, deleted: 0, restore: 1, erase: 1 },
     summary: "List the organization's projects; delete one (asks first; restorable for 7 days), list and restore deleted ones, or erase one permanently",
     usage: "figala projects [delete <project> [--erase-now] --yes | deleted | restore <project> | erase <project> --yes]",
     options: { "erase-now": { type: "boolean", desc: "with delete: erase permanently at once, without the 7-day restore period" } },
     run: (ctx, v2, a) => projects(ctx, a, { yes: !!v2.yes, eraseNow: !!v2["erase-now"] })
   },
   services: {
+    args: { list: 0, delete: 1, deleted: 0, restore: 1 },
     summary: "The project's services; delete one (asks first; restorable with its volume for 7 days), list and restore deleted ones",
     usage: "figala services [list | delete <name> --yes | deleted | restore <name>] [--env <environment>]",
     options: { project: TARGET.project, env: { type: "string", desc: "environment name (default: production)" } },
     run: (ctx, v2, a) => services(ctx, a, { project: str2(v2.project), env: str2(v2.env), yes: !!v2.yes })
   },
   buckets: {
+    args: { list: 0, files: 2, get: 2, put: 3, delete: 1 },
     summary: "File storage: list it, browse, download and upload files, delete one (asks first, permanent); create it in figala.toml",
     usage: "figala buckets [list | files <name> [<folder>] | get <name> <key> | put <name> <file> [<key>] | delete <name> --yes]",
     options: {
@@ -41242,6 +41851,7 @@ var COMMANDS = {
     run: (ctx, v2, a) => buckets(ctx, a, { project: str2(v2.project), yes: !!v2.yes, out: str2(v2.out), link: !!v2.link, force: !!v2.force, cursor: str2(v2.cursor) })
   },
   init: {
+    args: 0,
     summary: "Write figala.toml from the folder's Docker Compose file, or from what the folder looks like (no API call)",
     usage: "figala init [--name <name>] [--from <compose file>] [--force]",
     options: {
@@ -41251,27 +41861,30 @@ var COMMANDS = {
     },
     run: (ctx, v2) => init(ctx, { name: str2(v2.name), from: str2(v2.from), force: !!v2.force })
   },
-  link: { summary: "Link this folder to a project", usage: "figala link [<project slug or id>]", options: {}, run: (ctx, _v, a) => link(ctx, a[0]) },
+  link: { args: 1, summary: "Link this folder to a project", usage: "figala link [<project slug or id>]", options: {}, run: (ctx, _v, a) => link2(ctx, a[0]) },
   status: {
+    projectArg: true,
     summary: "The project's services and their deployments (before sign-in: the sandbox)",
-    usage: "figala status [--project <p>]",
+    usage: "figala status [<project>]",
     options: { project: { type: "string", desc: "project slug or id (default: the linked one)" } },
     run: (ctx, v2) => status(ctx, { project: str2(v2.project) })
   },
   deploy: {
+    args: 1,
     summary: "Upload the folder, build and deploy it; waits until it is live (works without an account)",
     usage: "figala deploy [<folder>] [--project <p>] [--service <s>] [--env <environment>] [--plan free|pro] [--no-wait] [--timeout <s>]",
     options: {
       project: { type: "string", desc: "project slug or id (created when missing)" },
-      service: { type: "string", desc: "service name (default: the primary one)" },
+      service: { type: "string", desc: "only this service (default: every service of figala.toml that is built from the folder)" },
       plan: { type: "string", desc: "plan of a new project (default free; pool in an organization on the Business plan)" },
       env: { type: "string", desc: "the environment (default production; for example pr-12)" },
       "no-wait": { type: "boolean", desc: "return once the deployment is queued" },
-      timeout: { type: "string", desc: "seconds to wait (default 900)" }
+      timeout: { type: "string", desc: `seconds to wait (default ${WAIT_SEC})` }
     },
-    run: (ctx, v2, a) => deploy(ctx, { dir: a[0], project: str2(v2.project), service: str2(v2.service), plan: str2(v2.plan), env: str2(v2.env), wait: !v2["no-wait"], timeoutSec: num(v2.timeout, "timeout", 900) })
+    run: (ctx, v2, a) => deploy(ctx, { dir: a[0], project: str2(v2.project), service: str2(v2.service), plan: str2(v2.plan), env: str2(v2.env), wait: !v2["no-wait"], timeoutSec: num(v2.timeout, "timeout", WAIT_SEC) })
   },
   claim: {
+    args: 0,
     summary: "The link for the user to claim a deployment made before sign-in",
     usage: "figala claim [--status | --wait] [--timeout <s>]",
     options: {
@@ -41283,6 +41896,7 @@ var COMMANDS = {
     run: (ctx, v2) => claim(ctx, { status: !!v2.status, wait: !!v2.wait, timeoutSec: num(v2.timeout, "timeout", 900), noBrowser: !!v2["no-browser"] })
   },
   logs: {
+    args: 1,
     summary: "The service's log, or the build log with --build",
     usage: "figala logs [--service <s>] [--since 1h] [-q <text>] [--level <l>] [--limit <n>] [-f] | figala logs --build [<build id>] [-f]",
     options: {
@@ -41295,24 +41909,29 @@ var COMMANDS = {
       follow: { type: "boolean", short: "f", desc: "follow; with --json one JSON object per line" },
       build: { type: "boolean", desc: "the build log (of the given build, or of the last deployment)" }
     },
-    run: (ctx, v2, a) => logs(ctx, {
-      project: str2(v2.project),
-      service: str2(v2.service),
-      since: str2(v2.since),
-      q: str2(v2.query),
-      level: str2(v2.level),
-      limit: v2.limit === void 0 ? void 0 : num(v2.limit, "limit", 100),
-      follow: !!v2.follow,
-      build: v2.build ? a[0] ?? true : void 0
-    })
+    run: (ctx, v2, a) => {
+      if (a[0] && !v2.build) throw new UsageError(`figala logs does not take "${a[0]}"; for a service write --service ${a[0]}, for a build log --build ${a[0]}`);
+      return logs(ctx, {
+        project: str2(v2.project),
+        service: str2(v2.service),
+        since: str2(v2.since),
+        q: str2(v2.query),
+        level: str2(v2.level),
+        limit: v2.limit === void 0 ? void 0 : num(v2.limit, "limit", 100),
+        follow: !!v2.follow,
+        build: v2.build ? a[0] ?? true : void 0
+      });
+    }
   },
   open: {
+    projectArg: true,
     summary: "Open the app in the browser (agents and --print: only print the address)",
-    usage: "figala open [--project <p>] [--print]",
+    usage: "figala open [<project>] [--print]",
     options: { project: { type: "string", desc: "project slug or id" }, print: { type: "boolean", desc: "only print the address" } },
     run: (ctx, v2) => open2(ctx, { project: str2(v2.project), print: !!v2.print })
   },
   env: {
+    args: { list: 0, pull: 1, push: 1 },
     summary: "Variables: list, set (secrets from stdin), unset, pull, push",
     usage: "figala env [list | set KEY=VALUE \u2026 | set KEY --stdin | unset KEY \u2026 | pull [file] | push [file]] [--plain | --secret] [--build] [--scope service|environment|project|org]",
     options: {
@@ -41336,21 +41955,23 @@ var COMMANDS = {
       throw new UsageError("usage: figala env [list | set | unset | pull | push]");
     }
   },
-  deployments: { summary: "The service's deployments, newest first", usage: "figala deployments [--service <s>]", options: { ...TARGET }, run: (ctx, v2) => deployments(ctx, target3(v2)) },
+  deployments: { args: 0, summary: "The service's deployments, newest first", usage: "figala deployments [--service <s>]", options: { ...TARGET }, run: (ctx, v2) => deployments(ctx, target3(v2)) },
   redeploy: {
+    args: 0,
     summary: "Deploy the live version again, without a build (new variables take effect); with nothing live yet, the last attempt",
-    usage: "figala redeploy [--service <s>] [--no-wait]",
-    options: { ...TARGET, ...WAIT },
-    run: (ctx, v2) => redeploy(ctx, { ...target3(v2), ...wait(v2) })
+    usage: 'figala redeploy [--service <s>] [--predeploy "<command>"] [--no-wait]',
+    options: { ...TARGET, predeploy: { type: "string", desc: "set the command that runs before each new version goes live, for example the migration (none: take it away)" }, ...WAIT },
+    run: (ctx, v2) => redeploy(ctx, { ...target3(v2), ...wait(v2), predeploy: str2(v2.predeploy) })
   },
   rollback: {
+    args: 1,
     summary: "Back to an earlier live deployment (default: the one before); asks first",
     usage: "figala rollback [<deployment id>] [--yes] [--no-wait]",
     options: { ...TARGET, ...WAIT },
     run: (ctx, v2, a) => rollback(ctx, a[0], { ...target3(v2), ...wait(v2), yes: !!v2.yes })
   },
-  restart: { summary: "Restart with the same version, rolling", usage: "figala restart [--service <s>]", options: { ...TARGET }, run: (ctx, v2) => restart(ctx, target3(v2)) },
-  scale: { summary: "Number of instances 0-10 (0 stops the service; asks first)", usage: "figala scale <n> [--service <s>]", options: { ...TARGET }, run: (ctx, v2, a) => scale(ctx, a[0], { ...target3(v2), yes: !!v2.yes }) },
+  restart: { args: 0, summary: "Restart with the same version, rolling", usage: "figala restart [--service <s>]", options: { ...TARGET }, run: (ctx, v2) => restart(ctx, target3(v2)) },
+  scale: { args: 1, summary: "Number of instances 0-10 (0 stops the service; asks first)", usage: "figala scale <n> [--service <s>]", options: { ...TARGET }, run: (ctx, v2, a) => scale(ctx, a[0], { ...target3(v2), yes: !!v2.yes }) },
   wp: {
     summary: "WP-CLI on a Figala Sites (WordPress) service, in a one-off job",
     usage: "figala wp [--service <s>] [--timeout <s>] [--yes] -- <WP-CLI arguments>",
@@ -41358,6 +41979,7 @@ var COMMANDS = {
     run: (ctx, v2, a, tail) => wp(ctx, tail.length ? tail : a, { ...target3(v2), timeoutSec: opt(v2.timeout, "timeout"), wait: !v2["no-wait"], follow: false, yes: !!v2.yes })
   },
   job: {
+    args: { list: 0, logs: 1, status: 1 },
     summary: "One-off jobs with the live version's image and variables",
     usage: "figala job run [--timeout <s>] [--no-wait] -- <command\u2026> | figala job list | figala job logs <id> [-f] | figala job status <id>",
     options: { ...TARGET, ...WAIT, follow: { type: "boolean", short: "f", desc: "logs: follow until the job ends" } },
@@ -41372,14 +41994,16 @@ var COMMANDS = {
     }
   },
   domains: {
+    args: { list: 0, add: 1, status: 1, verify: 1, mode: 2, remove: 1 },
     summary: "Custom domains: add (prints the records to set), status, verify, mode, remove",
     usage: "figala domains [list | add <hostname> | status <h> | verify <h> | mode <h> redirect|serve | remove <h>] [--apex-mode m] [--migration]",
     options: { ...TARGET, "apex-mode": { type: "string", desc: "apex domain: cloudflare, redirect or serve" }, migration: { type: "boolean", desc: "the domain still lives elsewhere: certificate before the switch" } },
     run: (ctx, v2, a) => domains(ctx, a[0], a.slice(1), { ...target3(v2), apexMode: str2(v2["apex-mode"]), migration: !!v2.migration, yes: !!v2.yes })
   },
   db: {
+    args: { list: 0, create: 1, status: 1, query: 2, connect: 1, shell: 1, backups: 1, restore: 1, restores: 1, swap: 1, cancel: 1, ca: 1, pool: 2, public: 2, share: 1, shares: 1, unshare: 1, delete: 1 },
     summary: "Databases: create, status, query, connect and shell through a tunnel, backups, restore, swap or cancel, CA, pooler, public access, share with another project, delete",
-    usage: 'figala db [list | create | status [name] | query [name] "<sql>" | connect [name] [--port n] | shell [name] [-- client args] | backups | restore [--to <time>] | restores | swap <id> | cancel <id> | ca | pool on|off | public on|off | share --with <project> | shares | unshare --with <project> | delete <name>]',
+    usage: 'figala db [list | create [name] | status [name] | query [name] "<sql>" | connect [name] [--port n] | shell [name] [-- client args] | backups | restore [--to <time>] | restores | swap <id> | cancel <id> | ca | pool on|off | public on|off | share --with <project> | shares | unshare --with <project> | delete <name>]',
     options: {
       ...TARGET,
       ...WAIT,
@@ -41423,15 +42047,24 @@ var COMMANDS = {
     }, tail)
   },
   git: {
+    args: { connect: 1 },
     summary: "Connect a GitHub repository and build it; after that a push deploys. Without a project it creates one",
-    usage: "figala git connect <owner/repo> [--branch <branch>] [--no-deploy]",
-    options: { ...TARGET, branch: { type: "string", desc: "the branch (default: the repository's default)" }, "no-deploy": { type: "boolean", desc: "only connect: the next push deploys" } },
+    usage: GIT_USAGE,
+    options: {
+      ...TARGET,
+      branch: { type: "string", desc: "the branch (default: the repository's default)" },
+      predeploy: { type: "string", desc: "the command that runs before each new version goes live, for example the migration (default for a new service: what the code shows; none: no command)" },
+      database: { type: "boolean", desc: "create a Postgres database for it (default for a new service: when the code asks for one)" },
+      "no-database": { type: "boolean", desc: "no database, whatever the code shows" },
+      "no-deploy": { type: "boolean", desc: "only connect: the next push deploys" }
+    },
     run: (ctx, v2, a) => {
-      if (a[0] !== "connect") throw new UsageError("usage: figala git connect <owner/repo> [--branch <branch>] [--no-deploy]");
-      return gitConnect(ctx, a[1], { ...target3(v2), branch: str2(v2.branch), noDeploy: !!v2["no-deploy"] });
+      if (a[0] !== "connect") throw new UsageError(`usage: ${GIT_USAGE}`);
+      return gitConnect(ctx, a[1], { ...target3(v2), branch: str2(v2.branch), noDeploy: !!v2["no-deploy"], predeploy: str2(v2.predeploy), database: v2["no-database"] ? false : v2.database ? true : void 0 });
     }
   },
   templates: {
+    args: { list: 0, deploy: 1 },
     summary: "Templates: list, or deploy one (direct templates at once; repository templates as a new GitHub repository); without a project it creates one",
     usage: "figala templates [list | deploy <id> [--repo <name> [--owner <account>] [--public]]]",
     options: {
@@ -41444,12 +42077,14 @@ var COMMANDS = {
     run: (ctx, v2, a) => templates2(ctx, a[0], a.slice(1), { project: str2(v2.project), repo: str2(v2.repo), owner: str2(v2.owner), public: !!v2.public, serviceName: str2(v2["service-name"]) })
   },
   protection: {
+    args: 1,
     summary: "Who can open the app: private to the organization (on) or public (off)",
     usage: "figala protection [status | on | off] [--env <name>]",
     options: { project: TARGET.project, env: { type: "string", desc: "environment name (default: production)" } },
     run: (ctx, v2, a) => protection(ctx, a[0], { project: str2(v2.project), env: str2(v2.env) })
   },
   previews: {
+    args: { list: 0, approve: 1, sleep: 1, wake: 1, protect: 2 },
     summary: "Pull request previews: list, approve a fork's, sleep, wake, protect",
     usage: "figala previews [list | approve <pr> | sleep <pr> | wake <pr> | protect [<pr>] none|password|figala_login [--stdin]]",
     options: { project: TARGET.project, stdin: { type: "boolean", desc: "protect password: read the password from stdin" } },
@@ -41524,6 +42159,7 @@ var COMMANDS = {
     run: (ctx, v2, a) => share(ctx, a, v2)
   },
   launch: {
+    args: 1,
     summary: "Agencies: the checklist before the launch, and the invitation that hands the project over to the client (asks first)",
     usage: "figala launch [check | send [--email <address>] [--message <text>] [--link-only] | cancel] [--project <p>]",
     options: { project: TARGET.project, email: { type: "string", desc: "send: who takes it over (default: the client's address)" }, message: { type: "string", desc: "send: a short message in the email" }, "link-only": { type: "boolean", desc: "send: no email, only the link" } },
@@ -41556,55 +42192,66 @@ var COMMANDS = {
     run: (ctx, v2, a) => documents(ctx, a[0], a.slice(1), v2)
   },
   config: {
+    args: { show: 0, apply: 1 },
     summary: "The project's live settings as figala.toml, or change them from a file (secret values are never in it)",
     usage: "figala config [show | apply [<file>] [--dry-run]] [--project <p>]",
     options: { project: TARGET.project, "dry-run": { type: "boolean", desc: "apply: only say what would change" } },
     run: (ctx, v2, a) => configCmd(ctx, a, { project: str2(v2.project), dryRun: !!v2["dry-run"], json: !!v2.json })
   },
   transfer: {
+    args: { list: 0, cancel: 1 },
     summary: "Hand the project over to another organization or person (asks first): they get an email, and after they accept it is theirs, without downtime",
     usage: "figala transfer <organization|email> [--note <text>] --yes | figala transfer list | figala transfer cancel <id>",
     options: { project: TARGET.project, note: { type: "string", desc: "a short message in the email" } },
     run: (ctx, v2, a) => transferCmd(ctx, a, { project: str2(v2.project), note: str2(v2.note), yes: !!v2.yes })
   },
   notifications: {
+    args: { list: 0, connect: 1, test: 1, remove: 1, on: 1, off: 1 },
     summary: "Who hears about what: the channels (Slack, Discord, Telegram, email) and which event goes where",
     usage: "figala notifications [list | connect slack|discord --stdin | connect telegram [--group] | test <id> | remove <id> | on|off <event> --channel <id|email>]",
     options: { channel: { type: "string", desc: "on, off: a channel's id, its kind if there is one of it, or email" }, stdin: { type: "boolean", desc: "connect: the webhook address from stdin" }, group: { type: "boolean", desc: "connect telegram: a group instead of a private chat" } },
     run: (ctx, v2, a) => notificationsCmd(ctx, a, { channel: str2(v2.channel), stdin: !!v2.stdin, group: !!v2.group })
   },
-  members: { summary: "Who is in the organization with which role, and the open invitations (changing them: in the dashboard)", usage: "figala members", options: {}, run: (ctx) => membersCmd(ctx) },
+  usage: { args: 0, summary: "This month's build minutes, traffic, logs and app email against the limits, and the free plan's awake hours", usage: "figala usage", options: {}, run: (ctx) => usageCmd(ctx) },
+  billing: { args: 0, summary: "What the organization pays for, when it renews or ends, an unpaid invoice, and the page to pay, change or cancel (read only)", usage: "figala billing", options: {}, run: (ctx) => billingCmd(ctx) },
+  members: { args: 0, summary: "Who is in the organization with which role, and the open invitations (changing them: in the dashboard)", usage: "figala members", options: {}, run: (ctx) => membersCmd(ctx) },
   pause: {
+    projectArg: true,
     summary: "Pause a free project (asks first): the app and its database stop, the data stays, and one of the three free places is open again",
-    usage: "figala pause [--project <p>] --yes",
+    usage: "figala pause [<project>] --yes",
     options: { project: TARGET.project },
     run: (ctx, v2) => pauseCmd(ctx, { project: str2(v2.project), yes: !!v2.yes })
   },
   resume: {
-    summary: "Resume a paused free project (7 days without real traffic pause it): it runs again and wakes now",
-    usage: "figala resume [--project <p>]",
-    options: { project: TARGET.project },
-    run: (ctx, v2) => resumeCmd(ctx, { project: str2(v2.project) })
+    projectArg: true,
+    summary: "Resume a paused free project (7 days without real traffic pause it): it runs again, and the command waits until its address answers",
+    usage: "figala resume [<project>] [--no-wait]",
+    options: { project: TARGET.project, "no-wait": { type: "boolean", desc: "return at once, while the app is still starting" } },
+    run: (ctx, v2) => resumeCmd(ctx, { project: str2(v2.project), noWait: !!v2["no-wait"] })
   },
   rename: {
+    args: 1,
     summary: "Change a free project's address (<name>.figala.app): the old one redirects for 30 days; once every 30 days",
     usage: "figala rename <name> [--project <p>]",
     options: { project: TARGET.project },
     run: (ctx, v2, a) => renameCmd(ctx, a[0], { project: str2(v2.project) })
   },
   "check-name": {
+    args: 1,
     summary: "Whether a name is free for a project and its address (<name>.figala.app)",
     usage: "figala check-name <name>",
     options: {},
     run: (ctx, _v, a) => checkNameCmd(ctx, a[0])
   },
   export: {
+    args: { status: 1, list: 0 },
     summary: "Export the whole project (EU Data Act): databases, volumes, files, variables",
     usage: "figala export [--download <dir>] [--no-wait] | figala export status <id> [--download <dir>] | figala export list",
     options: { project: TARGET.project, ...WAIT, download: { type: "string", desc: "save the parts into this folder" } },
     run: (ctx, v2, a) => exportCmd(ctx, a[0], a.slice(1), { project: str2(v2.project), ...wait(v2), download: str2(v2.download) })
   },
   mcp: {
+    args: 0,
     summary: "The local MCP server on stdio, for Claude Code, Codex, Cursor and VS Code (the tools of figala.dev/docs/mcp)",
     usage: `figala mcp   (in the client's settings: command figala, args ["mcp"])`,
     options: {},
@@ -41617,6 +42264,7 @@ var COMMANDS = {
     run: (ctx, v2, a, tail) => run2(ctx, tail.length ? tail : a, { ...target3(v2), tunnel: !v2["no-tunnel"] })
   },
   mail: {
+    args: { status: 0, enable: 0, disable: 0, domains: 2, smtp: 2, log: 0, stats: 0, suppressions: 2 },
     summary: "App email: status, enable, sending domains, SMTP credentials, log, stats, suppressions",
     usage: "figala mail [status | enable | disable | domains [add|status|remove <name>] | smtp [create|revoke <id>] | log | stats | suppressions [remove <address>]]",
     options: {
@@ -41721,7 +42369,7 @@ async function main(fullArgv, env = process.env, io2 = {}) {
       ...io2.readStdin ? { readStdin: io2.readStdin } : {},
       ...io2.stopped ? { stopped: io2.stopped } : {}
     });
-    return await cmd.run(ctx, v2, pos.slice(1), tail);
+    return await cmd.run(ctx, v2, commandArgs(name, cmd, v2, pos.slice(1), tail), tail);
   } catch (e) {
     const err = e instanceof CliError ? e : new CliError(e?.message ?? String(e), EXIT.error, { code: "internal" });
     reportError(out, err);
