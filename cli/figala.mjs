@@ -8593,8 +8593,8 @@ async function resolveAuth(o) {
 }
 
 // src/context.ts
-import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
-import { join as join2 } from "node:path";
+import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
+import { join as join3 } from "node:path";
 
 // node_modules/smol-toml/dist/error.js
 function getLineColFromPtr(string4, ptr) {
@@ -9354,6 +9354,299 @@ function parse(toml, options = {}) {
 // node_modules/smol-toml/dist/stringify.js
 var HAS_WELLFORMED = !!"".isWellFormed;
 
+// src/login.ts
+import { spawn } from "node:child_process";
+import { join as join2 } from "node:path";
+import { existsSync as existsSync2, rmSync as rmSync2 } from "node:fs";
+var pendingFile = (env) => join2(configDir(env), "device.json");
+async function cliOAuth(api, env) {
+  const { body } = await api.request("GET", "/v1/cli", { noOrg: true });
+  const c = body;
+  if (env.FIGALA_AUTH_URL) {
+    const b2 = env.FIGALA_AUTH_URL.replace(/\/+$/, "");
+    return { ...c, device_authorization_endpoint: `${b2}/device/code`, token_endpoint: `${b2}/oauth2/token` };
+  }
+  return c;
+}
+function openBrowser(url2) {
+  if (!/^https:\/\//.test(url2)) return false;
+  const [cmd, args] = process.platform === "darwin" ? ["open", [url2]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", url2]] : ["xdg-open", [url2]];
+  try {
+    spawn(cmd, args, { stdio: "ignore", detached: true }).on("error", () => {
+    }).unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function startDevice(c, api, f2) {
+  const res = await f2(c.device_authorization_endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({ client_id: c.client_id, scope: c.scopes.join(" "), resource: c.resource })
+  }).catch((e) => {
+    throw unreachable(new URL(c.device_authorization_endpoint).host, e);
+  });
+  const j2 = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new CliError("too many sign-ins from this network just now", EXIT.error, { code: "login.rate_limited", retryable: true, next_step: `Run \`figala login\` again in ${retryAfter(res) || 30} seconds.` });
+  if (!res.ok || !j2.device_code) throw new CliError(`the sign-in could not start (${res.status} ${j2.error ?? ""})`, EXIT.error, { code: "login.start_failed", retryable: true });
+  return {
+    api,
+    client_id: c.client_id,
+    token_endpoint: c.token_endpoint,
+    resource: c.resource,
+    device_code: j2.device_code,
+    user_code: j2.user_code,
+    verification_uri: j2.verification_uri,
+    verification_uri_complete: j2.verification_uri_complete ?? null,
+    interval: Math.max(1, Number(j2.interval ?? 5)),
+    expires_at: Date.now() + Number(j2.expires_in ?? 900) * 1e3
+  };
+}
+var retryAfter = (res) => Math.min(Number(res.headers.get("retry-after")) || Number(res.headers.get("x-retry-after")) || 0, 300);
+async function pollOnce(p2, f2) {
+  const res = await f2(p2.token_endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: p2.device_code, client_id: p2.client_id })
+  }).catch(() => null);
+  if (res?.status === 429) return { status: "pending", slowDown: true, unchecked: "rate_limited", retryAfter: retryAfter(res) };
+  if (!res || res.status >= 500) return { status: "pending", slowDown: true, unchecked: "unreachable" };
+  const j2 = await res.json().catch(() => ({}));
+  if (res.ok && j2.access_token) return { status: "ok", access_token: j2.access_token, refresh_token: j2.refresh_token, expires_in: j2.expires_in };
+  if (j2.error === "authorization_pending") return { status: "pending" };
+  if (j2.error === "slow_down") return { status: "pending", slowDown: true };
+  if (j2.error === "access_denied") return { status: "denied" };
+  if (j2.error === "expired_token") return { status: "expired" };
+  throw new CliError(`the sign-in failed (${res.status} ${j2.error ?? ""})`, EXIT.error, { code: "login.failed" });
+}
+async function poll(p2, f2, until, sleep2) {
+  let interval = p2.interval * 1e3, last = { status: "pending" };
+  const end = Math.min(until, p2.expires_at);
+  while (Date.now() < end) {
+    const r = await pollOnce(p2, f2);
+    if (r.status !== "pending") return r;
+    last = r;
+    if (r.slowDown) interval += 5e3;
+    const wait2 = Math.max(interval, (r.retryAfter ?? 0) * 1e3), left = end - Date.now();
+    if (wait2 >= left) {
+      await sleep2(Math.max(0, left));
+      break;
+    }
+    await sleep2(wait2);
+  }
+  return Date.now() >= p2.expires_at ? { status: "expired" } : last;
+}
+function pendingText(r, p2, again) {
+  const link3 = p2.verification_uri_complete ?? p2.verification_uri;
+  if (r.unchecked === "rate_limited") return {
+    code: "login.rate_limited",
+    message: "the approval could not be checked yet: too many sign-in checks from this network",
+    next_step: `If the user already approved, nothing is lost: ${again} in ${Math.max(10, r.retryAfter ?? 0)} seconds. If not, the link is ${link3}.`
+  };
+  if (r.unchecked === "unreachable") return {
+    code: "login.unreachable",
+    message: "the approval could not be checked yet: Figala did not answer",
+    next_step: `If the user already approved, nothing is lost: ${again} in 10 seconds. If not, the link is ${link3}.`
+  };
+  return { code: "login.pending", message: "no approval yet", next_step: `Not approved yet: ask the user to open ${link3}, check that it shows the code ${p2.user_code}, and approve; then ${again}.` };
+}
+var REUSE_MS = 5 * 6e4;
+async function waiting(ctx, f2) {
+  const p2 = readJson(pendingFile(ctx.env));
+  if (!p2 || p2.api !== ctx.apiBase || p2.expires_at <= Date.now()) return null;
+  const r = await pollOnce(p2, f2).catch(() => null);
+  if (r?.status === "ok") return { pending: p2, first: r };
+  return r?.status === "pending" && p2.expires_at - Date.now() > REUSE_MS ? { pending: p2, first: null } : null;
+}
+async function afterLogin(apiBase2, token, env, f2, ua) {
+  const api = new Api({ base: apiBase2, auth: { kind: "oauth", bearer: token }, userAgent: ua, fetch: f2 });
+  const me2 = (await api.request("GET", "/v1/me", { noOrg: true })).data;
+  const orgs2 = me2?.organizations ?? [];
+  const cfg = readConfig(env);
+  if (!cfg.org && orgs2.length === 1) writeConfig({ ...cfg, org: orgs2[0].id }, env);
+  return { user: me2?.user ?? null, organizations: orgs2, organization: (readConfig(env).org ? orgs2.find((o) => o.id === readConfig(env).org) : null) ?? null };
+}
+async function keep(ctx, p2, r, f2) {
+  const where = await ctx.store.set({
+    type: "oauth",
+    access_token: r.access_token,
+    ...r.refresh_token ? { refresh_token: r.refresh_token } : {},
+    expires_at: Date.now() + (r.expires_in ?? 3600) * 1e3,
+    client_id: p2.client_id,
+    resource: p2.resource,
+    token_endpoint: p2.token_endpoint
+  });
+  rmSync2(pendingFile(ctx.env), { force: true });
+  if (where.where === "file") ctx.out.warn(`no system keychain: the credentials are stored in ${join2(configDir(ctx.env), "credentials.json")} (mode 0600)`);
+  return { ...await afterLogin(ctx.apiBase, r.access_token, ctx.env, f2, ctx.userAgent), stored_in: where.where };
+}
+async function taken(ctx, sleep2) {
+  if (existsSync2(pendingFile(ctx.env))) {
+    await sleep2?.(1500);
+    if (existsSync2(pendingFile(ctx.env))) return null;
+  }
+  const c = await ctx.store.get();
+  return c?.type === "oauth" ? c : null;
+}
+async function takeSignIn(ctx) {
+  const p2 = readJson(pendingFile(ctx.env));
+  if (!p2 || p2.api !== ctx.apiBase || p2.expires_at <= Date.now()) return null;
+  let r = await pollOnce(p2, ctx.fetch).catch(() => null);
+  if (r?.status === "pending" && r.slowDown && !r.unchecked) {
+    await ctx.sleep((p2.interval + 1) * 1e3);
+    r = await pollOnce(p2, ctx.fetch).catch(() => null);
+  }
+  if (r?.status === "ok") {
+    const i = await keep(ctx, p2, r, ctx.fetch);
+    ctx.out.info(`the sign-in was approved: signed in as ${i.user?.email ?? "?"}${i.organization ? `, organization ${i.organization.slug}` : ""}`);
+    return "signed_in";
+  }
+  if (await taken(ctx, r?.status === "pending" ? void 0 : ctx.sleep)) return "signed_in";
+  if (r?.status === "pending") return { pending: p2, poll: r };
+  rmSync2(pendingFile(ctx.env), { force: true });
+  ctx.out.info(r?.status === "denied" ? "the sign-in was denied in the browser" : "the sign-in link no longer works");
+  return null;
+}
+function waitingError(w2) {
+  const { message, next_step, code: code2 } = pendingText(w2.poll, w2.pending, "run `figala deploy` again");
+  return new CliError(`nothing was deployed: a sign-in is open on this computer, and ${message}`, EXIT.login, {
+    code: code2,
+    retryable: true,
+    verification_uri_complete: w2.pending.verification_uri_complete ?? w2.pending.verification_uri,
+    user_code: w2.pending.user_code,
+    next_step: `${next_step} To deploy without an account instead: \`figala logout\`, then \`figala deploy\`.`
+  });
+}
+async function login(ctx, o) {
+  const f2 = ctx.fetch ?? fetch;
+  const sleep2 = ctx.sleep ?? ((ms2) => new Promise((r2) => setTimeout(r2, ms2)));
+  if (o.withToken) {
+    const token = (await (ctx.readStdin ?? readStdin)()).trim();
+    if (!/^fgl_[A-Za-z0-9_-]{10,}$/.test(token)) throw new CliError("--with-token reads an API token (fgl_\u2026) from stdin", EXIT.usage);
+    const probe = new Api({ base: ctx.apiBase, auth: { kind: "api_token", bearer: token }, userAgent: ctx.userAgent, fetch: f2 });
+    const me2 = (await probe.request("GET", "/v1/me")).data;
+    const where = await ctx.store.set({ type: "api_token", token });
+    if (where.where === "file") ctx.out.warn(`no system keychain: the token is stored in ${join2(configDir(ctx.env), "credentials.json")} (mode 0600)`);
+    ctx.out.result(
+      { status: "signed_in", auth: me2?.auth, organization: me2?.organization ?? null, stored_in: where.where },
+      `Signed in with an API token for ${me2?.organization?.slug ?? "the organization"}.`
+    );
+    return EXIT.ok;
+  }
+  const signedIn2 = (i) => {
+    ctx.out.result(
+      {
+        status: "signed_in",
+        ...i,
+        ...i.organization ? {} : i.organizations.length ? { next_step: "Choose the organization: `figala orgs use <slug>` (or pass --org)." } : {}
+      },
+      `Signed in as ${i.user?.email ?? "?"}${i.organization ? `, organization ${i.organization.slug}` : ""}.`
+    );
+    return EXIT.ok;
+  };
+  const already = async (wait2) => {
+    const c = await taken(ctx, wait2);
+    return c ? signedIn2(await afterLogin(ctx.apiBase, c.access_token, ctx.env, f2, ctx.userAgent)) : null;
+  };
+  let pending = o.continue ? readJson(pendingFile(ctx.env)) : null;
+  if (o.continue && !pending) {
+    const done = await already();
+    if (done !== null) return done;
+  }
+  if (o.continue && (!pending || pending.expires_at <= Date.now())) {
+    throw new CliError("no sign-in is waiting (or it expired); run `figala login` again", EXIT.login, { code: "login.no_pending", next_step: "Run `figala login` to get a new link." });
+  }
+  const again = pending ? null : await waiting(ctx, f2);
+  if (again?.first) pending = again.pending;
+  if (!pending) {
+    checkConfigWritable(ctx.env);
+    pending = again?.pending ?? await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
+    writePrivateJson(pendingFile(ctx.env), pending);
+    const link3 = pending.verification_uri_complete ?? pending.verification_uri;
+    ctx.out.info(`To sign in, open ${link3}
+and check that the page shows the code ${pending.user_code}.`);
+    if (!ctx.interactive) {
+      ctx.out.result({
+        status: "pending",
+        verification_uri: pending.verification_uri,
+        verification_uri_complete: pending.verification_uri_complete,
+        user_code: pending.user_code,
+        expires_in: Math.round((pending.expires_at - Date.now()) / 1e3),
+        next_step: "Give the user the link (verification_uri_complete) and the code; then run `figala login --continue`, which waits for the approval."
+      });
+      return EXIT.login;
+    }
+    if (!o.noBrowser && openBrowser(link3)) ctx.out.info("The browser opened. Waiting for the approval\u2026");
+    else ctx.out.info("Waiting for the approval\u2026");
+  }
+  const until = Date.now() + (o.timeoutSec ?? 900) * 1e3;
+  const r = again?.first ?? await poll(pending, f2, until, sleep2).catch((e) => e);
+  if (r instanceof Error || r.status !== "ok") {
+    const done = await already(r instanceof Error || r.status !== "pending" ? sleep2 : void 0);
+    if (done !== null) return done;
+    if (r instanceof Error) throw r;
+    if (r.status === "pending") {
+      const { message, ...rest } = pendingText(r, pending, "run `figala login --continue`");
+      throw new CliError(message, EXIT.login, { ...rest, retryable: true });
+    }
+    rmSync2(pendingFile(ctx.env), { force: true });
+    throw new CliError(r.status === "denied" ? "the sign-in was denied" : "the sign-in link expired", EXIT.login, { code: `login.${r.status}`, next_step: "Run `figala login` for a new link." });
+  }
+  return signedIn2(await keep(ctx, pending, r, f2));
+}
+async function logout(ctx) {
+  await ctx.store.delete();
+  rmSync2(pendingFile(ctx.env), { force: true });
+  ctx.out.result({ status: "signed_out" }, "Signed out.");
+  return EXIT.ok;
+}
+async function readStdin() {
+  if (process.stdin.isTTY) throw new CliError("--with-token reads the token from stdin: `figala login --with-token < token.txt`", EXIT.usage);
+  let s3 = "";
+  for await (const c of process.stdin) {
+    s3 += c;
+    if (s3.length > 4096) break;
+  }
+  return s3;
+}
+async function loginStep(ctx, waitSec = 30) {
+  const f2 = ctx.fetch ?? fetch;
+  const sleep2 = ctx.sleep ?? ((ms2) => new Promise((r2) => setTimeout(r2, ms2)));
+  let pending = readJson(pendingFile(ctx.env));
+  if (pending && (pending.expires_at <= Date.now() || pending.api !== ctx.apiBase)) pending = null;
+  if (!pending) {
+    checkConfigWritable(ctx.env);
+    pending = await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
+    writePrivateJson(pendingFile(ctx.env), pending);
+    return {
+      status: "pending",
+      verification_uri: pending.verification_uri,
+      verification_uri_complete: pending.verification_uri_complete,
+      user_code: pending.user_code,
+      expires_in: Math.round((pending.expires_at - Date.now()) / 1e3),
+      next_step: "Give the user the link (verification_uri_complete) and the code; after they approved, call login again."
+    };
+  }
+  const r = await poll(pending, f2, Date.now() + waitSec * 1e3, sleep2);
+  if (r.status === "pending") {
+    const t3 = pendingText(r, pending, "call login again");
+    return {
+      status: "pending",
+      verification_uri_complete: pending.verification_uri_complete ?? pending.verification_uri,
+      user_code: pending.user_code,
+      ...r.unchecked ? { reason: t3.message } : {},
+      next_step: t3.next_step
+    };
+  }
+  if (r.status !== "ok") {
+    rmSync2(pendingFile(ctx.env), { force: true });
+    throw new CliError(r.status === "denied" ? "the sign-in was denied" : "the sign-in link expired", EXIT.login, { code: `login.${r.status}`, next_step: "Call login again for a new link." });
+  }
+  const info = await keep(ctx, pending, r, f2);
+  return { status: "signed_in", user: info.user, organization: info.organization, organizations: info.organizations };
+}
+
 // src/sandbox.ts
 function linkClaimed(ctx, projectId) {
   if (projectId) writeLink(ctx.root, ctx.link = { project_id: projectId, api: ctx.apiBase, claimed: true });
@@ -9373,13 +9666,25 @@ async function sandboxState(ctx) {
   ctx.sandbox = null;
   return "gone";
 }
+async function claimedSince(ctx, api, id) {
+  const st2 = (await api.request("GET", `/v1/sandbox/deployments/${id}`, { allow: [401, 404] }).catch(() => null))?.data?.status;
+  if (st2 !== "claimed") return false;
+  const s3 = readSandbox(ctx.root);
+  if (s3?.id === id) linkClaimed(ctx, s3.project_id);
+  return true;
+}
 var claimedError = () => new CliError(
   "the user has claimed this folder's app: it is a project in their account now, and changing it needs sign-in",
   EXIT.login,
   { code: "sandbox.claimed", next_step: "Run `figala login`, give the user the link it prints, then `figala login --continue`. After that `figala deploy` updates the same project." }
 );
+var claimedMeanwhile = (data) => new CliError(
+  "the user has claimed the app while it was being built: it is in their account now, and the build goes on there",
+  EXIT.login,
+  { code: "sandbox.claimed", ...data, next_step: "Tell the user that the app finishes in their account; they see it in the dashboard. To follow it from here, run `figala login`, give the user the link, then `figala login --continue` and `figala status`." }
+);
 var expiredError = () => new CliError(
-  "nobody claimed the app within the hour, so it was deleted",
+  "nobody claimed the app in time, so it was deleted",
   EXIT.error,
   { code: "sandbox.expired", next_step: "Run `figala deploy` again and give the user the new claim_url at once; or run `figala login` first, then the app goes straight into their account." }
 );
@@ -9411,12 +9716,13 @@ async function claimLink(ctx, api, id) {
 function clock(iso) {
   const t3 = Date.parse(iso ?? "");
   if (Number.isNaN(t3)) return null;
-  const min = Math.max(0, Math.floor((t3 - Date.now()) / 6e4));
-  return `${new Date(t3).toISOString().slice(11, 16)} UTC (in ${min} minute${min === 1 ? "" : "s"})`;
+  const min = Math.max(0, Math.floor((t3 - Date.now()) / 6e4)), h = Math.floor(min / 60), m2 = min % 60;
+  const left = [...h ? [`${h} hour${h === 1 ? "" : "s"}`] : [], ...m2 || !h ? [`${m2} minute${m2 === 1 ? "" : "s"}`] : []].join(" ");
+  return `${new Date(t3).toISOString().slice(11, 16)} UTC (in ${left})`;
 }
 async function claimPart(ctx, api, sb) {
   const c = await claimLink(ctx, api, sb.id);
-  const at2 = clock(sb.expires_at), deleted = at2 ? `at ${at2}` : "one hour after the first deploy";
+  const at2 = clock(sb.expires_at), deleted = at2 ? `at ${at2}` : "a few hours after the first deploy";
   const say = c ? `Give the user claim_url and tell them: open it and sign in to keep the app. Until then nobody can open the app, and it is deleted ${deleted}. The link works until ${clock(c.expires_at)}.` : `Nobody can open the app until the user claims it, and it is deleted ${deleted}.`;
   return {
     data: c ? { claim_url: c.url, claim_expires_at: c.expires_at } : {},
@@ -9438,7 +9744,8 @@ function makeCtx(o) {
   const f2 = o.fetch ?? fetch;
   const ua = `figala-cli/${o.version} (${process.platform}; node ${process.versions.node})`;
   let cached2 = null;
-  return {
+  const ctx = {
+    waiting: null,
     options: o,
     env: o.env,
     out: o.out,
@@ -9453,14 +9760,20 @@ function makeCtx(o) {
     userAgent: ua,
     fetch: f2,
     sleep: o.sleep ?? ((ms2) => new Promise((r) => setTimeout(r, ms2))),
-    readStdin: o.readStdin ?? readStdin,
+    readStdin: o.readStdin ?? readStdin2,
     stopped: o.stopped ?? (() => new Promise((r) => {
       process.once("SIGINT", () => r());
       process.once("SIGTERM", () => r());
     })),
     async api() {
       if (cached2) return cached2;
-      const auth = await resolveAuth({ env: o.env, store, orgFlag: o.orgFlag, linkOrg: link3?.org_id, f: f2 });
+      const resolved = () => resolveAuth({ env: o.env, store, orgFlag: o.orgFlag, linkOrg: link3?.org_id, f: f2 });
+      let auth = await resolved();
+      if (auth.kind === "none") {
+        const w2 = await takeSignIn(ctx);
+        if (w2 === "signed_in") auth = await resolved();
+        else ctx.waiting = w2;
+      }
       cached2 = await byOrgId(new Api({ base, auth, userAgent: ua, fetch: f2 }));
       return cached2;
     },
@@ -9469,6 +9782,7 @@ function makeCtx(o) {
       return new Api({ base, auth: { kind: "sandbox", bearer: sandbox.token }, userAgent: ua, fetch: f2 });
     }
   };
+  return ctx;
 }
 async function byOrgId(api) {
   const org = api.auth.kind === "oauth" ? api.auth.org : null;
@@ -9478,7 +9792,7 @@ async function byOrgId(api) {
   if (!found) throw new CliError(`no organization ${org} among yours`, EXIT.usage, { code: "org.not_found", next_step: "List them with `figala orgs`." });
   return found.id === org ? api : inOrg(api, found.id);
 }
-async function readStdin() {
+async function readStdin2() {
   if (process.stdin.isTTY) throw new CliError("this reads the value from stdin: pipe it in (\u2026 | figala \u2026) or redirect a file (< file)", EXIT.usage);
   let s3 = "";
   for await (const c of process.stdin) {
@@ -9496,8 +9810,8 @@ async function signedIn(ctx) {
   return api;
 }
 function readToml(root) {
-  const p2 = join2(root, "figala.toml");
-  if (!existsSync2(p2)) return null;
+  const p2 = join3(root, "figala.toml");
+  if (!existsSync3(p2)) return null;
   try {
     return parse(readFileSync2(p2, "utf8"));
   } catch (e) {
@@ -9541,6 +9855,12 @@ function stopped(o) {
   if (o.suspended) return { reason: o.suspended.reason, say: `The project is stopped: ${STOPPED[o.suspended.reason] ?? "the project's page in the dashboard says why."} Its data is kept.` };
   if (o.status === "paused") return { reason: "paused", say: "The project is paused (7 days without a visitor or a deployment). `figala resume` or the next deployment starts it again; its data is kept." };
   return null;
+}
+function held(o) {
+  const r = o.sandbox?.review;
+  if (!r) return null;
+  const why = r.page_answered ? `the automated check of its start page found ${r.reasons.join("; ") || "a pattern that needs a closer look"}` : "its start page gave no answer for 10 minutes";
+  return { since: r.since, say: `The app runs, but visitors cannot open it: before it became public, ${why}. ${r.decided_at ? "A person looked at it and did not clear it. Change the page, deploy again, and the user writes to legal@figala.dev what changed." : `A person looks at it and decides; another deployment does not speed this up. ${r.page_answered ? "It helps if the user writes to legal@figala.dev what the page is for." : "Make the start page answer, then the user writes to legal@figala.dev."}`} Until then only the user's team opens it, signed in.` };
 }
 async function defaultPlan(api) {
   const kind = (await api.request("GET", "/v1/me").catch(() => null))?.data?.organization?.plan_kind;
@@ -9622,16 +9942,16 @@ async function confirm(ctx, o) {
 var serviceUrl = (svc, projectUrl) => svc.urls[0] ?? (svc.type === "worker" || svc.type === "cron" ? null : projectUrl);
 
 // src/commands/agency.ts
-import { existsSync as existsSync4, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "node:fs";
 import { basename, resolve as resolve2 } from "node:path";
 
 // src/detect.ts
-import { existsSync as existsSync3, readFileSync as readFileSync4 } from "node:fs";
-import { join as join4 } from "node:path";
+import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
+import { join as join5 } from "node:path";
 
 // src/signs.ts
 import { readdirSync, readFileSync as readFileSync3, statSync } from "node:fs";
-import { join as join3 } from "node:path";
+import { join as join4 } from "node:path";
 
 // mcp/src/signs.ts
 var NO_SIGNS = { database: null, migration: null, migrates_at_start: null, sql_folder: null, health: null };
@@ -9808,13 +10128,13 @@ var MAX = 512 * 1024;
 var folderSource = (dir) => ({
   list: async (d) => {
     try {
-      return readdirSync(join3(dir, d), { withFileTypes: true }).map((e) => e.isDirectory() ? `${e.name}/` : e.name);
+      return readdirSync(join4(dir, d), { withFileTypes: true }).map((e) => e.isDirectory() ? `${e.name}/` : e.name);
     } catch {
       return [];
     }
   },
   read: async (p2) => {
-    const file = join3(dir, p2);
+    const file = join4(dir, p2);
     try {
       return /(?:^|[/\\])\.env/.test(p2) || !statSync(file).isFile() || statSync(file).size > MAX ? null : readFileSync3(file, "utf8");
     } catch {
@@ -9874,15 +10194,15 @@ var readJson2 = (p2) => {
 function pythonDependencies(dir) {
   const names = /* @__PURE__ */ new Set();
   for (const f2 of ["requirements.txt", "pyproject.toml"]) {
-    const p2 = join4(dir, f2);
-    if (!existsSync3(p2)) continue;
+    const p2 = join5(dir, f2);
+    if (!existsSync4(p2)) continue;
     for (const m2 of readFileSync4(p2, "utf8").matchAll(/^[\s"']*([A-Za-z][A-Za-z0-9._-]*)/gm)) names.add(m2[1].toLowerCase());
   }
   return names;
 }
 function exposedPort(dir) {
-  const p2 = join4(dir, "Dockerfile");
-  if (!existsSync3(p2)) return null;
+  const p2 = join5(dir, "Dockerfile");
+  if (!existsSync4(p2)) return null;
   const port = Number([...readFileSync4(p2, "utf8").matchAll(/^[ \t]*EXPOSE[ \t]+(\d{1,5})(?:\/tcp)?\b/gim)].at(-1)?.[1] ?? 0);
   return port >= 1 && port <= 65535 ? port : null;
 }
@@ -9906,14 +10226,14 @@ function detectApp(dir) {
     start: null,
     build: null,
     packageName: null,
-    dockerfile: existsSync3(join4(dir, "Dockerfile"))
+    dockerfile: existsSync4(join5(dir, "Dockerfile"))
   };
-  const pkg = readJson2(join4(dir, "package.json"));
+  const pkg = readJson2(join5(dir, "package.json"));
   if (pkg) {
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
     r.runtime = "node";
     r.packageName = typeof pkg.name === "string" ? pkg.name : null;
-    r.packageManager = LOCKFILES.find(([f2]) => existsSync3(join4(dir, f2)))?.[1] ?? "npm";
+    r.packageManager = LOCKFILES.find(([f2]) => existsSync4(join5(dir, f2)))?.[1] ?? "npm";
     const run3 = r.packageManager === "npm" ? "npm run" : r.packageManager;
     const known2 = NODE_FRAMEWORKS.find(({ dep }) => dep in deps);
     if (known2) {
@@ -10276,7 +10596,7 @@ async function askToSend(ctx, f2, action, name, will) {
 async function save(ctx, api, path, out, force) {
   const r = await api.download(path);
   const file = resolve2(ctx.options.cwd ?? process.cwd(), out ?? basename(r.name));
-  if (existsSync4(file) && !force) throw new CliError(`${file} already exists`, EXIT.usage, { code: "agency.file_exists", next_step: "Pass --out <file>, or --force to overwrite it." });
+  if (existsSync5(file) && !force) throw new CliError(`${file} already exists`, EXIT.usage, { code: "agency.file_exists", next_step: "Pass --out <file>, or --force to overwrite it." });
   writeFileSync2(file, r.bytes, { mode: 384 });
   ctx.out.result({ saved: file, bytes: r.bytes.length }, `Saved ${file}.`);
   return EXIT.ok;
@@ -10826,258 +11146,6 @@ async function files(ctx, api, [sub, ...args], f2) {
 }
 var USAGE = { agency: AGENCY, clients: CLIENTS, documents: DOCUMENTS };
 
-// src/login.ts
-import { spawn } from "node:child_process";
-import { join as join5 } from "node:path";
-import { rmSync as rmSync2 } from "node:fs";
-var pendingFile = (env) => join5(configDir(env), "device.json");
-async function cliOAuth(api, env) {
-  const { body } = await api.request("GET", "/v1/cli", { noOrg: true });
-  const c = body;
-  if (env.FIGALA_AUTH_URL) {
-    const b2 = env.FIGALA_AUTH_URL.replace(/\/+$/, "");
-    return { ...c, device_authorization_endpoint: `${b2}/device/code`, token_endpoint: `${b2}/oauth2/token` };
-  }
-  return c;
-}
-function openBrowser(url2) {
-  if (!/^https:\/\//.test(url2)) return false;
-  const [cmd, args] = process.platform === "darwin" ? ["open", [url2]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", url2]] : ["xdg-open", [url2]];
-  try {
-    spawn(cmd, args, { stdio: "ignore", detached: true }).on("error", () => {
-    }).unref();
-    return true;
-  } catch {
-    return false;
-  }
-}
-async function startDevice(c, api, f2) {
-  const res = await f2(c.device_authorization_endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
-    body: new URLSearchParams({ client_id: c.client_id, scope: c.scopes.join(" "), resource: c.resource })
-  }).catch((e) => {
-    throw unreachable(new URL(c.device_authorization_endpoint).host, e);
-  });
-  const j2 = await res.json().catch(() => ({}));
-  if (res.status === 429) throw new CliError("too many sign-ins from this network just now", EXIT.error, { code: "login.rate_limited", retryable: true, next_step: `Run \`figala login\` again in ${retryAfter(res) || 30} seconds.` });
-  if (!res.ok || !j2.device_code) throw new CliError(`the sign-in could not start (${res.status} ${j2.error ?? ""})`, EXIT.error, { code: "login.start_failed", retryable: true });
-  return {
-    api,
-    client_id: c.client_id,
-    token_endpoint: c.token_endpoint,
-    resource: c.resource,
-    device_code: j2.device_code,
-    user_code: j2.user_code,
-    verification_uri: j2.verification_uri,
-    verification_uri_complete: j2.verification_uri_complete ?? null,
-    interval: Math.max(1, Number(j2.interval ?? 5)),
-    expires_at: Date.now() + Number(j2.expires_in ?? 900) * 1e3
-  };
-}
-var retryAfter = (res) => Math.min(Number(res.headers.get("retry-after")) || Number(res.headers.get("x-retry-after")) || 0, 300);
-async function pollOnce(p2, f2) {
-  const res = await f2(p2.token_endpoint, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: p2.device_code, client_id: p2.client_id })
-  }).catch(() => null);
-  if (res?.status === 429) return { status: "pending", slowDown: true, unchecked: "rate_limited", retryAfter: retryAfter(res) };
-  if (!res || res.status >= 500) return { status: "pending", slowDown: true, unchecked: "unreachable" };
-  const j2 = await res.json().catch(() => ({}));
-  if (res.ok && j2.access_token) return { status: "ok", access_token: j2.access_token, refresh_token: j2.refresh_token, expires_in: j2.expires_in };
-  if (j2.error === "authorization_pending") return { status: "pending" };
-  if (j2.error === "slow_down") return { status: "pending", slowDown: true };
-  if (j2.error === "access_denied") return { status: "denied" };
-  if (j2.error === "expired_token") return { status: "expired" };
-  throw new CliError(`the sign-in failed (${res.status} ${j2.error ?? ""})`, EXIT.error, { code: "login.failed" });
-}
-async function poll(p2, f2, until, sleep2) {
-  let interval = p2.interval * 1e3, last = { status: "pending" };
-  const end = Math.min(until, p2.expires_at);
-  while (Date.now() < end) {
-    const r = await pollOnce(p2, f2);
-    if (r.status !== "pending") return r;
-    last = r;
-    if (r.slowDown) interval += 5e3;
-    const wait2 = Math.max(interval, (r.retryAfter ?? 0) * 1e3), left = end - Date.now();
-    if (wait2 >= left) {
-      await sleep2(Math.max(0, left));
-      break;
-    }
-    await sleep2(wait2);
-  }
-  return Date.now() >= p2.expires_at ? { status: "expired" } : last;
-}
-function pendingText(r, p2, again) {
-  const link3 = p2.verification_uri_complete ?? p2.verification_uri;
-  if (r.unchecked === "rate_limited") return {
-    code: "login.rate_limited",
-    message: "the approval could not be checked yet: too many sign-in checks from this network",
-    next_step: `If the user already approved, nothing is lost: ${again} in ${Math.max(10, r.retryAfter ?? 0)} seconds. If not, the link is ${link3}.`
-  };
-  if (r.unchecked === "unreachable") return {
-    code: "login.unreachable",
-    message: "the approval could not be checked yet: Figala did not answer",
-    next_step: `If the user already approved, nothing is lost: ${again} in 10 seconds. If not, the link is ${link3}.`
-  };
-  return { code: "login.pending", message: "no approval yet", next_step: `Not approved yet: ask the user to open ${link3}, check that it shows the code ${p2.user_code}, and approve; then ${again}.` };
-}
-var REUSE_MS = 5 * 6e4;
-async function waiting(ctx, f2) {
-  const p2 = readJson(pendingFile(ctx.env));
-  if (!p2 || p2.api !== ctx.apiBase || p2.expires_at <= Date.now()) return null;
-  const r = await pollOnce(p2, f2).catch(() => null);
-  if (r?.status === "ok") return { pending: p2, first: r };
-  return r?.status === "pending" && p2.expires_at - Date.now() > REUSE_MS ? { pending: p2, first: null } : null;
-}
-async function afterLogin(apiBase2, token, env, f2, ua) {
-  const api = new Api({ base: apiBase2, auth: { kind: "oauth", bearer: token }, userAgent: ua, fetch: f2 });
-  const me2 = (await api.request("GET", "/v1/me", { noOrg: true })).data;
-  const orgs2 = me2?.organizations ?? [];
-  const cfg = readConfig(env);
-  if (!cfg.org && orgs2.length === 1) writeConfig({ ...cfg, org: orgs2[0].id }, env);
-  return { user: me2?.user ?? null, organizations: orgs2, organization: (readConfig(env).org ? orgs2.find((o) => o.id === readConfig(env).org) : null) ?? null };
-}
-async function login(ctx, o) {
-  const f2 = ctx.fetch ?? fetch;
-  const sleep2 = ctx.sleep ?? ((ms2) => new Promise((r2) => setTimeout(r2, ms2)));
-  if (o.withToken) {
-    const token = (await (ctx.readStdin ?? readStdin2)()).trim();
-    if (!/^fgl_[A-Za-z0-9_-]{10,}$/.test(token)) throw new CliError("--with-token reads an API token (fgl_\u2026) from stdin", EXIT.usage);
-    const probe = new Api({ base: ctx.apiBase, auth: { kind: "api_token", bearer: token }, userAgent: ctx.userAgent, fetch: f2 });
-    const me2 = (await probe.request("GET", "/v1/me")).data;
-    const where2 = await ctx.store.set({ type: "api_token", token });
-    if (where2.where === "file") ctx.out.warn(`no system keychain: the token is stored in ${join5(configDir(ctx.env), "credentials.json")} (mode 0600)`);
-    ctx.out.result(
-      { status: "signed_in", auth: me2?.auth, organization: me2?.organization ?? null, stored_in: where2.where },
-      `Signed in with an API token for ${me2?.organization?.slug ?? "the organization"}.`
-    );
-    return EXIT.ok;
-  }
-  let pending = o.continue ? readJson(pendingFile(ctx.env)) : null;
-  if (o.continue && (!pending || pending.expires_at <= Date.now())) {
-    throw new CliError("no sign-in is waiting (or it expired); run `figala login` again", EXIT.login, { code: "login.no_pending", next_step: "Run `figala login` to get a new link." });
-  }
-  const again = pending ? null : await waiting(ctx, f2);
-  if (again?.first) pending = again.pending;
-  if (!pending) {
-    checkConfigWritable(ctx.env);
-    pending = again?.pending ?? await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
-    writePrivateJson(pendingFile(ctx.env), pending);
-    const link3 = pending.verification_uri_complete ?? pending.verification_uri;
-    ctx.out.info(`To sign in, open ${link3}
-and check that the page shows the code ${pending.user_code}.`);
-    if (!ctx.interactive) {
-      ctx.out.result({
-        status: "pending",
-        verification_uri: pending.verification_uri,
-        verification_uri_complete: pending.verification_uri_complete,
-        user_code: pending.user_code,
-        expires_in: Math.round((pending.expires_at - Date.now()) / 1e3),
-        next_step: "Give the user the link (verification_uri_complete) and the code; then run `figala login --continue`, which waits for the approval."
-      });
-      return EXIT.login;
-    }
-    if (!o.noBrowser && openBrowser(link3)) ctx.out.info("The browser opened. Waiting for the approval\u2026");
-    else ctx.out.info("Waiting for the approval\u2026");
-  }
-  const until = Date.now() + (o.timeoutSec ?? 900) * 1e3;
-  const r = again?.first ?? await poll(pending, f2, until, sleep2);
-  if (r.status !== "ok") {
-    if (r.status === "pending") {
-      const { message, ...rest } = pendingText(r, pending, "run `figala login --continue`");
-      throw new CliError(message, EXIT.login, { ...rest, retryable: true });
-    }
-    rmSync2(pendingFile(ctx.env), { force: true });
-    throw new CliError(r.status === "denied" ? "the sign-in was denied" : "the sign-in link expired", EXIT.login, { code: `login.${r.status}`, next_step: "Run `figala login` for a new link." });
-  }
-  rmSync2(pendingFile(ctx.env), { force: true });
-  const where = await ctx.store.set({
-    type: "oauth",
-    access_token: r.access_token,
-    ...r.refresh_token ? { refresh_token: r.refresh_token } : {},
-    expires_at: Date.now() + (r.expires_in ?? 3600) * 1e3,
-    client_id: pending.client_id,
-    resource: pending.resource,
-    token_endpoint: pending.token_endpoint
-  });
-  if (where.where === "file") ctx.out.warn(`no system keychain: the credentials are stored in ${join5(configDir(ctx.env), "credentials.json")} (mode 0600)`);
-  const info = await afterLogin(ctx.apiBase, r.access_token, ctx.env, f2, ctx.userAgent);
-  ctx.out.result(
-    {
-      status: "signed_in",
-      ...info,
-      stored_in: where.where,
-      ...info.organization ? {} : info.organizations.length ? { next_step: "Choose the organization: `figala orgs use <slug>` (or pass --org)." } : {}
-    },
-    `Signed in as ${info.user?.email ?? "?"}${info.organization ? `, organization ${info.organization.slug}` : ""}.`
-  );
-  return EXIT.ok;
-}
-async function logout(ctx) {
-  await ctx.store.delete();
-  rmSync2(pendingFile(ctx.env), { force: true });
-  ctx.out.result({ status: "signed_out" }, "Signed out.");
-  return EXIT.ok;
-}
-async function readStdin2() {
-  if (process.stdin.isTTY) throw new CliError("--with-token reads the token from stdin: `figala login --with-token < token.txt`", EXIT.usage);
-  let s3 = "";
-  for await (const c of process.stdin) {
-    s3 += c;
-    if (s3.length > 4096) break;
-  }
-  return s3;
-}
-async function loginStep(ctx, waitSec = 30) {
-  const f2 = ctx.fetch ?? fetch;
-  const sleep2 = ctx.sleep ?? ((ms2) => new Promise((r2) => setTimeout(r2, ms2)));
-  let pending = readJson(pendingFile(ctx.env));
-  if (pending && (pending.expires_at <= Date.now() || pending.api !== ctx.apiBase)) pending = null;
-  if (!pending) {
-    checkConfigWritable(ctx.env);
-    pending = await startDevice(await cliOAuth(ctx.api, ctx.env), ctx.apiBase, f2);
-    writePrivateJson(pendingFile(ctx.env), pending);
-    return {
-      status: "pending",
-      verification_uri: pending.verification_uri,
-      verification_uri_complete: pending.verification_uri_complete,
-      user_code: pending.user_code,
-      expires_in: Math.round((pending.expires_at - Date.now()) / 1e3),
-      next_step: "Give the user the link (verification_uri_complete) and the code; after they approved, call login again."
-    };
-  }
-  const r = await poll(pending, f2, Date.now() + waitSec * 1e3, sleep2);
-  if (r.status === "pending") {
-    const t3 = pendingText(r, pending, "call login again");
-    return {
-      status: "pending",
-      verification_uri_complete: pending.verification_uri_complete ?? pending.verification_uri,
-      user_code: pending.user_code,
-      ...r.unchecked ? { reason: t3.message } : {},
-      next_step: t3.next_step
-    };
-  }
-  rmSync2(pendingFile(ctx.env), { force: true });
-  if (r.status !== "ok") throw new CliError(
-    r.status === "denied" ? "the sign-in was denied" : "the sign-in link expired",
-    EXIT.login,
-    { code: `login.${r.status}`, next_step: "Call login again for a new link." }
-  );
-  await ctx.store.set({
-    type: "oauth",
-    access_token: r.access_token,
-    ...r.refresh_token ? { refresh_token: r.refresh_token } : {},
-    expires_at: Date.now() + (r.expires_in ?? 3600) * 1e3,
-    client_id: pending.client_id,
-    resource: pending.resource,
-    token_endpoint: pending.token_endpoint
-  });
-  const info = await afterLogin(ctx.apiBase, r.access_token, ctx.env, f2, ctx.userAgent);
-  return { status: "signed_in", user: info.user, organization: info.organization, organizations: info.organizations };
-}
-
 // src/commands/claim.ts
 var noSandbox = () => new CliError(
   "this folder has no deployment made before sign-in",
@@ -11182,7 +11250,7 @@ and sign in or create an account (code ${c.user_code}, valid ${Math.round(c.expi
 }
 
 // src/commands/deploy.ts
-import { existsSync as existsSync7, readFileSync as readFileSync9, rmSync as rmSync4 } from "node:fs";
+import { existsSync as existsSync8, readFileSync as readFileSync9, rmSync as rmSync4 } from "node:fs";
 import { basename as basename3, join as join8, resolve as resolve5 } from "node:path";
 
 // src/env-files.ts
@@ -11190,7 +11258,7 @@ import { readFileSync as readFileSync7 } from "node:fs";
 import { basename as basename2, join as join6 } from "node:path";
 
 // src/commands/env.ts
-import { existsSync as existsSync5, readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
+import { existsSync as existsSync6, readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
 var RESERVED2 = /^(PORT|HOSTNAME|FIGALA_.*)$/;
@@ -11268,7 +11336,7 @@ async function envUnset(ctx, keys, flags) {
 var quote = (v2) => /^[A-Za-z0-9_./:@,+-]*$/.test(v2) ? v2 : `"${v2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\$/g, "\\$")}"`;
 async function envPull(ctx, file, flags) {
   const path = resolve3(ctx.root, file ?? ".env.figala");
-  if (existsSync5(path) && !flags.force) throw new CliError(`${path} exists`, EXIT.usage, { code: "env.file_exists", next_step: "Pass --force to overwrite it, or name another file." });
+  if (existsSync6(path) && !flags.force) throw new CliError(`${path} exists`, EXIT.usage, { code: "env.file_exists", next_step: "Pass --force to overwrite it, or name another file." });
   const t3 = await scopePath(ctx, flags);
   const vars = (await t3.api.request("GET", t3.path)).data ?? [];
   const lines = [
@@ -11321,7 +11389,7 @@ ${lines[++i]}`;
 }
 async function envPush(ctx, file, flags) {
   const path = resolve3(ctx.root, file ?? ".env");
-  if (!existsSync5(path)) throw new CliError(`no file ${path}`, EXIT.usage, { code: "env.file_missing" });
+  if (!existsSync6(path)) throw new CliError(`no file ${path}`, EXIT.usage, { code: "env.file_missing" });
   const vars = parseDotenv(readFileSync6(path, "utf8"));
   if (!Object.keys(vars).length) throw new CliError(`${path} has no KEY=VALUE lines`, EXIT.usage, { code: "env.file_empty" });
   const skipped = Object.keys(vars).filter((k2) => RESERVED2.test(k2)), rest = Object.entries(vars).filter(([k2]) => !RESERVED2.test(k2));
@@ -11407,7 +11475,7 @@ async function firstAnswer(url2, doFetch, sleep2, o = { tries: 3, timeoutMs: 1e4
 // src/pack.ts
 var import_ignore = __toESM(require_ignore(), 1);
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync as existsSync6, lstatSync, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync8, rmSync as rmSync3, statSync as statSync2 } from "node:fs";
+import { createReadStream, existsSync as existsSync7, lstatSync, mkdtempSync, readdirSync as readdirSync2, readFileSync as readFileSync8, rmSync as rmSync3, statSync as statSync2 } from "node:fs";
 import { homedir as homedir2, tmpdir } from "node:os";
 import { join as join7, posix, resolve as resolve4 } from "node:path";
 
@@ -14389,7 +14457,7 @@ function listFiles(root) {
   const skipped = { env: [], symlinks: [], ignored: 0 };
   const rootRules = [];
   const fi2 = join7(root, ".figalaignore");
-  if (existsSync6(fi2)) rootRules.push({ base: "", ig: (0, import_ignore.default)().add(readFileSync8(fi2, "utf8")) });
+  if (existsSync7(fi2)) rootRules.push({ base: "", ig: (0, import_ignore.default)().add(readFileSync8(fi2, "utf8")) });
   const ignored = (rules, rel, dir) => rules.some((r) => {
     const sub = r.base ? posix.relative(r.base, rel) : rel;
     return !sub.startsWith("..") && sub !== "" && r.ig.ignores(dir ? `${sub}/` : sub);
@@ -14398,7 +14466,7 @@ function listFiles(root) {
     const abs = join7(root, relDir);
     const rules = [...parentRules];
     const gi2 = join7(abs, ".gitignore");
-    if (existsSync6(gi2)) rules.push({ base: relDir, ig: (0, import_ignore.default)().add(readFileSync8(gi2, "utf8")) });
+    if (existsSync7(gi2)) rules.push({ base: relDir, ig: (0, import_ignore.default)().add(readFileSync8(gi2, "utf8")) });
     for (const e of readdirSync2(abs, { withFileTypes: true }).sort((a, b2) => a.name.localeCompare(b2.name))) {
       const rel = relDir ? `${relDir}/${e.name}` : e.name;
       if (e.isSymbolicLink()) {
@@ -14429,7 +14497,7 @@ function listFiles(root) {
   return { files: files2, skipped };
 }
 function checkFolder(root, home = homedir2()) {
-  if (!existsSync6(root) || !statSync2(root).isDirectory()) throw new CliError(`not a folder: ${root}`, EXIT.usage, { code: "deploy.not_a_folder" });
+  if (!existsSync7(root) || !statSync2(root).isDirectory()) throw new CliError(`not a folder: ${root}`, EXIT.usage, { code: "deploy.not_a_folder" });
   if (isInside(resolve4(root), resolve4(home))) {
     throw new CliError(
       `refusing to upload ${resolve4(root)}: it is your home folder or contains it; run the command in the app's own folder`,
@@ -14481,8 +14549,8 @@ async function waitDeployment(ctx, api, id, timeoutSec) {
   const agent = !ctx.interactive && !ctx.env.CI;
   for (; ; ) {
     const d = (await api.request("GET", `/v1/deployments/${id}`)).data;
-    const held = d?.status === "building" && String(d.reason ?? "").startsWith("the image is ready;") ? d.reason : void 0;
-    const stage = held ?? (d?.status === "building" ? DOING[d.stages?.at(-1)?.name ?? ""] : void 0), now = `${d?.status}${stage ? `: ${stage}` : ""}`;
+    const held2 = d?.status === "building" && String(d.reason ?? "").startsWith("the image is ready;") ? d.reason : void 0;
+    const stage = held2 ?? (d?.status === "building" ? DOING[d.stages?.at(-1)?.name ?? ""] : void 0), now = `${d?.status}${stage ? `: ${stage}` : ""}`;
     if (now !== last) {
       last = now;
       ctx.out.info(`deployment ${id}: ${now}${d?.reason && !stage && !TERMINAL.has(d.status) ? ` (${d.reason})` : ""}`);
@@ -14514,9 +14582,9 @@ function siblings(dir, o, svc) {
   const t3 = readToml(dir)?.services ?? {};
   return o.services.filter((s3) => s3.id !== svc.id && s3.environment_id === svc.environment_id && t3[s3.name] && typeof t3[s3.name].image !== "string").map((s3) => s3.id);
 }
-async function run(ctx, api, dir, projectId, svc, config2, sandbox = false, others = []) {
+async function run(ctx, api, dir, projectId, svc, config2, sandbox = false, others = [], packed) {
   const image = config2 ? tomlImage(dir, svc.name, sandbox) : null;
-  if (!image) return uploadAndBuild(ctx, api, dir, svc.id, [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], ...sandbox ? [] : [`/v1/projects/${projectId}/variables`]], others);
+  if (!image) return uploadAndBuild(ctx, api, packed ?? await packFolder(dir), dir, svc.id, [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], ...sandbox ? [] : [`/v1/projects/${projectId}/variables`]], others);
   const err = config2.image_errors.find((e) => e.service_id === svc.id);
   if (err) throw new CliError(err.message, EXIT.error, { code: err.code, service: svc.name, image });
   ctx.out.info(`${svc.name} runs the image ${image}: no build, the folder is not uploaded`);
@@ -14524,8 +14592,7 @@ async function run(ctx, api, dir, projectId, svc, config2, sandbox = false, othe
   const id = started2?.deployment_id ?? (await api.request("POST", `/v1/services/${svc.id}/deployments`, { body: {} })).data.id;
   return { build_id: null, deployment_id: id, cold: null };
 }
-async function uploadAndBuild(ctx, api, dir, serviceId, scopes, others = []) {
-  const packed = await packFolder(dir);
+async function uploadAndBuild(ctx, api, packed, dir, serviceId, scopes, others = []) {
   try {
     if (packed.skipped.env.length) ctx.out.info(`left out (secrets stay on this machine): ${packed.skipped.env.join(", ")}`);
     const missing = await notSet(api, publicNames(dir, packed.skipped.env), scopes);
@@ -14571,7 +14638,12 @@ async function finish(ctx, api, { setup, ...r }, flags, extra) {
     );
     return EXIT.ok;
   }
-  const d = await waitDeployment(ctx, api, r.deployment_id, flags.timeoutSec);
+  const early = sandbox ? await claimPart(ctx, api, sandbox) : null;
+  if (early?.data.claim_url) ctx.out.info(`${ctx.interactive ? "to keep the app" : "for the user, to keep the app"}: open ${early.data.claim_url} and sign in, now or when it is live`);
+  const d = await waitDeployment(ctx, api, r.deployment_id, flags.timeoutSec).catch(async (e) => {
+    if (sandbox && e instanceof CliError && e.data?.status === 401 && await claimedSince(ctx, api, sandbox.id)) throw claimedMeanwhile({ ...r, ...extra });
+    throw e;
+  });
   if (d.status === "live") {
     const unset = r.variables_not_set?.length ? `The page was built without ${r.variables_not_set.join(", ")}. ${setHint(r.variables_not_set, !sandbox, extra.service?.name)}, then deploy again.` : null;
     const claim3 = sandbox ? await claimPart(ctx, api, sandbox) : null;
@@ -14619,15 +14691,19 @@ async function deployAsSandbox(ctx, dir, flags, client2) {
   await sandboxState(ctx);
   if (ctx.link?.claimed) throw claimedError();
   if (ctx.link && (ctx.link.api ?? ctx.apiBase) === ctx.apiBase) throw needLogin("this folder belongs to a project in a Figala account; deploying to it needs sign-in");
+  let packed = null;
   let s3 = ctx.sandbox && new Date(ctx.sandbox.expires_at).getTime() > Date.now() + 6e4 ? ctx.sandbox : null;
   const first = !s3;
   let api = s3 ? ctx.sandboxApi() : null;
   if (!s3 || !api) {
+    if (ctx.waiting) throw waitingError(ctx.waiting);
+    if (!tomlImage(dir, "web", true)) packed = await packFolder(dir);
     const anon = new Api({ base: ctx.apiBase, auth: { kind: "none" }, userAgent: ctx.userAgent, fetch: ctx.fetch });
     let created;
     try {
       created = (await anon.request("POST", "/v1/sandbox/deployments", { body: { client_id: agentName(ctx.env) ?? "figala-cli", cli_version: ctx.version } })).data;
     } catch (e) {
+      if (packed) rmSync4(packed.dir, { recursive: true, force: true });
       if (e instanceof CliError && (e.data?.status === 429 || e.data?.status === 503)) throw new CliError(e.message, EXIT.login, e.data);
       throw e;
     }
@@ -14648,7 +14724,7 @@ async function deployAsSandbox(ctx, dir, flags, client2) {
   }
   const config2 = await applyToml(ctx, api, dir, s3.project_id) ?? (first ? await applySigns(ctx, api, dir, s3.project_id, client2) : null);
   const svc = config2 ? pickService(await overview(api, s3.project_id), flags.service, s3.service_id) : { id: s3.service_id, name: "web", environment_id: s3.environment_id };
-  const r = await run(ctx, api, dir, s3.project_id, svc, config2, true);
+  const r = await run(ctx, api, dir, s3.project_id, svc, config2, true, [], packed);
   return { api, r, extra: { service: { id: svc.id, name: svc.name }, url: s3.url, ...configOut(config2), sandbox: { id: s3.id, expires_at: s3.expires_at, claimed: false } } };
 }
 var configOut = (c) => !c ? {} : c.detected ? { set_up: c.detected, ...c.warnings.length ? { warnings: c.warnings } : {} } : { config: { applied: true, changes: c.changes, warnings: c.warnings } };
@@ -14711,7 +14787,7 @@ async function askSecond(ctx, api, name) {
 }
 async function applyToml(ctx, api, dir, projectId) {
   const file = join8(dir, "figala.toml");
-  if (!existsSync7(file)) return null;
+  if (!existsSync8(file)) return null;
   const a = (await api.request(
     "PUT",
     `/v1/projects/${projectId}/config`,
@@ -14745,7 +14821,7 @@ async function missingSetup(api, dir, projectId, svc) {
     api.request("GET", `/v1/services/${svc.id}`).then((r) => r.data),
     notSet(api, ["DATABASE_URL"], [`/v1/services/${svc.id}/variables`, ...svc.environment_id ? [`/v1/environments/${svc.environment_id}/variables`] : [], `/v1/projects/${projectId}/variables`])
   ]);
-  return signNotes(signs, { database_url: !missing.length, predeploy: s3.predeploy_cmd ?? null, config_file: existsSync7(join8(dir, "figala.toml")) }, "cli");
+  return signNotes(signs, { database_url: !missing.length, predeploy: s3.predeploy_cmd ?? null, config_file: existsSync8(join8(dir, "figala.toml")) }, "cli");
 }
 async function deployWithSandboxToken(ctx, api, dir, flags, client2) {
   const me2 = (await api.request("GET", "/v1/me")).data;
@@ -14842,7 +14918,7 @@ async function buildLogs(ctx, api, svc, id, follow2) {
 }
 
 // src/commands/buckets.ts
-import { existsSync as existsSync8, readFileSync as readFileSync10, statSync as statSync3, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync9, readFileSync as readFileSync10, statSync as statSync3, writeFileSync as writeFileSync4 } from "node:fs";
 import { basename as basename4, extname, resolve as resolve6 } from "node:path";
 var listBuckets = async (api, projectId) => (await api.request("GET", `/v1/projects/${projectId}/buckets`)).data ?? [];
 function pickBucket(list3, name, project3) {
@@ -14930,7 +15006,7 @@ async function buckets(ctx, args, flags) {
         return EXIT.ok;
       }
       const file = resolve6(ctx.options.cwd ?? process.cwd(), flags.out ?? basename4(a));
-      if (existsSync8(file) && !flags.force) throw new CliError(`${flags.out ?? basename4(a)} already exists`, EXIT.usage, { code: "file.exists", next_step: "Pass --out <file> for another name, or --force to overwrite." });
+      if (existsSync9(file) && !flags.force) throw new CliError(`${flags.out ?? basename4(a)} already exists`, EXIT.usage, { code: "file.exists", next_step: "Pass --out <file> for another name, or --force to overwrite." });
       const res = await ctx.fetch(l.url);
       if (!res.ok) throw new CliError(res.status === 404 ? `no file ${a} in ${s3.name}` : `the file storage answered ${res.status}`, EXIT.error, { code: res.status === 404 ? "bucket.object_not_found" : "bucket.storage_unavailable", next_step: `List the files: \`figala buckets files ${s3.name}\`.` });
       const bytes2 = new Uint8Array(await res.arrayBuffer());
@@ -14941,7 +15017,7 @@ async function buckets(ctx, args, flags) {
     case "put": {
       if (!name || !a) throw new UsageError(USAGE2);
       const s3 = pickBucket(list3, name, project3.slug), file = resolve6(ctx.options.cwd ?? process.cwd(), a);
-      if (!existsSync8(file) || !statSync3(file).isFile()) throw new CliError(`no such file: ${a}`, EXIT.usage, { code: "file.missing" });
+      if (!existsSync9(file) || !statSync3(file).isFile()) throw new CliError(`no such file: ${a}`, EXIT.usage, { code: "file.missing" });
       if (statSync3(file).size > PUT_MAX) throw new CliError("one file is at most 1 GB here", EXIT.usage, { code: "file.too_large", next_step: "Use an S3 client with the bucket's credentials for larger files." });
       const key = !b2 ? basename4(file) : b2.endsWith("/") ? `${b2.replace(/^\/+/, "")}${basename4(file)}` : b2.replace(/^\/+/, "");
       const l = await fileLink(api, s3.id, key, true), bytes2 = readFileSync10(file);
@@ -15559,7 +15635,7 @@ async function resumeCmd(ctx, flags) {
 }
 
 // src/commands/manage.ts
-import { existsSync as existsSync9, readFileSync as readFileSync11 } from "node:fs";
+import { existsSync as existsSync10, readFileSync as readFileSync11 } from "node:fs";
 import { join as join9, resolve as resolve8 } from "node:path";
 async function pauseCmd(ctx, flags) {
   const { api, project: project3 } = await currentProject(ctx, await signedIn(ctx), flags.project);
@@ -15619,7 +15695,7 @@ async function configCmd(ctx, args, flags) {
   }
   if (sub === "apply") {
     const path = file ? resolve8(ctx.options.cwd ?? process.cwd(), file) : join9(ctx.root, "figala.toml");
-    if (!existsSync9(path)) throw new CliError(`no such file: ${file ?? "figala.toml"}`, EXIT.usage, { code: "config.file_missing", next_step: "Write the live settings to a file first: `figala config show > figala.toml`." });
+    if (!existsSync10(path)) throw new CliError(`no such file: ${file ?? "figala.toml"}`, EXIT.usage, { code: "config.file_missing", next_step: "Write the live settings to a file first: `figala config show > figala.toml`." });
     const r = (await api.request(
       "PUT",
       `/v1/projects/${project3.id}/config`,
@@ -23818,7 +23894,7 @@ var TOOLS = [
 ];
 var INSTRUCTIONS = [
   "Figala is a European app platform: these tools deploy apps with databases, domains and email, read logs and roll back.",
-  "Start with whoami (locally: if nobody is signed in, deploy still works for a folder before sign-in, or login gives the user a link).",
+  "Start with whoami. Locally, if nobody is signed in: when the user has a Figala account, call login and give them its link before you deploy; without an account, deploy works for a folder before sign-in and the user claims the app with a link.",
   "Deployments are asynchronous: deploy returns deployment_id, then call deployment_status with wait_seconds 50 until it is live or failed; on failure call explain_failure and fix the code.",
   "Results never contain secrets. Paying, changing a plan and deleting a project, service or database are not tools: the result gives the user a link to the panel, deletion is in the CLI or the panel. A new project on the Pro plan needs the user's agreement (confirm).",
   "Errors carry next_step: follow it before asking the user."
@@ -39871,12 +39947,12 @@ function engineOf(base) {
   if (/(^|\/)(redis|valkey|redis-stack-server|keydb|dragonfly)$/.test(base)) return "valkey";
   return null;
 }
-function serviceName(raw, taken) {
+function serviceName(raw, taken2) {
   let n = raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-").replace(/^[^a-z]+/, "").slice(0, 20).replace(/-+$/, "");
   if (n.length < 2 || n === "mail" || /^(pg|mdb|vk)-|-tls$|-perem-|-atiranyit-/.test(n)) n = `app-${n}`.slice(0, 20).replace(/-+$/, "");
   let out = n;
-  for (let i = 2; taken.has(out); i++) out = `${n.slice(0, 20 - String(i).length - 1)}-${i}`;
-  taken.add(out);
+  for (let i = 2; taken2.has(out); i++) out = `${n.slice(0, 20 - String(i).length - 1)}-${i}`;
+  taken2.add(out);
   return out;
 }
 var MARK = "";
@@ -39984,7 +40060,7 @@ function composeToFigala(text3, opts = {}) {
   };
   const result2 = {};
   const setAfter = {};
-  const taken = /* @__PURE__ */ new Set([DB_NAME]);
+  const taken2 = /* @__PURE__ */ new Set([DB_NAME]);
   const named = new Set(Object.keys(root.volumes ?? {}));
   if (root.include) note("warning", null, "`include` is not followed: convert the included files separately, or merge them first (`docker compose config`).");
   const items3 = [];
@@ -40066,7 +40142,7 @@ function composeToFigala(text3, opts = {}) {
       continue;
     }
     if (!it2.managed) {
-      it2.name = serviceName(it2.key, taken);
+      it2.name = serviceName(it2.key, taken2);
       result2[it2.key] = it2.name;
     }
   }
@@ -40324,7 +40400,7 @@ async function redeployService(api, svc, client2) {
 }
 
 // src/setup.ts
-import { existsSync as existsSync10 } from "node:fs";
+import { existsSync as existsSync11 } from "node:fs";
 import { join as join11 } from "node:path";
 function missingNotes(r, client2) {
   if (!r.detected) return [];
@@ -40353,7 +40429,7 @@ async function hintStep(api, serviceId, hint, client2) {
 var predeployValue = (v2) => /^(none)?$/i.test(v2.trim()) ? null : v2.trim();
 async function savePredeploy(ctx, api, serviceId, command, o) {
   await api.request("PATCH", `/v1/services/${serviceId}`, { body: { predeploy_cmd: command } });
-  const file = o.localFile && existsSync10(join11(ctx.root, "figala.toml")) || !!(await seenSetup(api, serviceId))?.config_file;
+  const file = o.localFile && existsSync11(join11(ctx.root, "figala.toml")) || !!(await seenSetup(api, serviceId))?.config_file;
   return !file ? null : command ? `figala.toml describes this service, and the next deployment from the file takes its value: write predeploy = ${JSON.stringify(command)} into the service there too.` : "figala.toml describes this service: if it has a predeploy line, take it out there too, or the next deployment from the file sets it again.";
 }
 async function setUpConnected(ctx, api, svc, r, ask) {
@@ -40390,7 +40466,7 @@ async function anyApi(ctx) {
 }
 var needSignIn = () => new CliError("not signed in", EXIT.login, {
   code: "auth.required",
-  next_step: "Call the login tool and give the user its link; or deploy a folder, which works before sign-in."
+  next_step: "Call the login tool and give the user its link. If the user has no Figala account yet, deploy works for a folder before sign-in, and they claim the app with a link."
 });
 async function target2(ctx, a) {
   const api0 = await anyApi(ctx);
@@ -40501,7 +40577,7 @@ function toolHandlers(mk, o) {
         return {
           signed_in: false,
           sandbox: s3 ? { id: s3.id, url: s3.url, expires_at: s3.expires_at, ...c?.data } : null,
-          next_step: c ? c.say : ctx.link ? signInStep("auth.required", true) : "Call login and give the user its link; a folder can also be deployed before sign-in (deploy)."
+          next_step: c ? c.say : ctx.link ? signInStep("auth.required", true) : "Call login and give the user its link. If the user has no Figala account yet, a folder can be deployed before sign-in (deploy) and claimed with a link."
         };
       }
       const me2 = (await api.request("GET", "/v1/me")).data;
@@ -40519,8 +40595,8 @@ function toolHandlers(mk, o) {
     }),
     list_projects: h(async (ctx) => ({ projects: await listProjects(await signedIn(ctx)) })),
     project_status: h(async (ctx, a) => {
-      const { api, project: project3, o: o2 } = await target2(ctx, a), stop = stopped(o2), bad = o2.services.find((s3) => s3.hint), ill = o2.services.find((s3) => trouble(s3)), what = ill && trouble(ill);
-      const all = stop ? { stopped: stop.reason, next_step: stop.say } : bad ? { next_step: `${bad.name}: ${await hintStep(api, bad.id, bad.hint, "mcp")}` } : what ? { next_step: `${ill.name}: ${what.what} ${what.next} Call logs with service "${ill.name}".` } : {};
+      const { api, project: project3, o: o2 } = await target2(ctx, a), stop = stopped(o2), wait2 = held(o2), bad = o2.services.find((s3) => s3.hint), ill = o2.services.find((s3) => trouble(s3)), what = ill && trouble(ill);
+      const all = stop ? { stopped: stop.reason, next_step: stop.say } : wait2 ? { in_review_since: wait2.since, next_step: wait2.say } : bad ? { next_step: `${bad.name}: ${await hintStep(api, bad.id, bad.hint, "mcp")}` } : what ? { next_step: `${ill.name}: ${what.what} ${what.next} Call logs with service "${ill.name}".` } : {};
       if (a.response_format === "detailed") return { project: project3, ...o2, ...all };
       return {
         project: { id: o2.id, slug: o2.slug, url: o2.url, plan: project3.plan },
@@ -41234,14 +41310,14 @@ function runMcp(opts, version2) {
 }
 
 // src/commands/project.ts
-import { existsSync as existsSync11, readFileSync as readFileSync13, statSync as statSync4, writeFileSync as writeFileSync6 } from "node:fs";
+import { existsSync as existsSync12, readFileSync as readFileSync13, statSync as statSync4, writeFileSync as writeFileSync6 } from "node:fs";
 import { basename as basename6, dirname as dirname3, join as join12, resolve as resolve11 } from "node:path";
 function fromCompose(ctx, from, project3) {
   const typed = from ? [ctx.options.cwd ?? process.cwd(), ctx.root].map((d) => resolve11(d, from)) : [];
-  const file = from ? typed.find((f2) => existsSync11(f2)) ?? typed[0] : COMPOSE_FILES.map((f2) => join12(ctx.root, f2)).find((f2) => existsSync11(f2));
+  const file = from ? typed.find((f2) => existsSync12(f2)) ?? typed[0] : COMPOSE_FILES.map((f2) => join12(ctx.root, f2)).find((f2) => existsSync12(f2));
   if (!file) return null;
   const refuse = (message, next_step) => new CliError(message, EXIT.usage, { code: "init.compose_invalid", path: file, next_step });
-  if (!existsSync11(file) || !statSync4(file).isFile()) throw refuse(`no such file: ${from}`, "Pass the path of a Docker Compose file, relative to this folder.");
+  if (!existsSync12(file) || !statSync4(file).isFile()) throw refuse(`no such file: ${from}`, "Pass the path of a Docker Compose file, relative to this folder.");
   if (dirname3(file) !== resolve11(ctx.root)) ctx.out.info("The paths in the Compose file are relative to its own folder: check `root` and `dockerfile` in figala.toml.");
   try {
     if (statSync4(file).size > COMPOSE_MAX) throw new ComposeError(`the file is larger than ${COMPOSE_MAX / 1024} KiB`);
@@ -41258,7 +41334,7 @@ function fromCompose(ctx, from, project3) {
 }
 async function init(ctx, flags) {
   const file = join12(ctx.root, "figala.toml");
-  if (existsSync11(file) && !flags.force) {
+  if (existsSync12(file) && !flags.force) {
     throw new CliError("figala.toml already exists", EXIT.usage, { code: "init.exists", path: file, next_step: "Edit it, or pass --force to write it again." });
   }
   const d = await detectProject(ctx.root), m2 = d.signs.migration;
@@ -41383,14 +41459,14 @@ async function status(ctx, flags) {
   }
   const { project: project3, api } = await currentProject(ctx, api0, flags.project);
   const o = await overview(api, project3.id);
-  const services2 = o.services.map(svcView), stop = stopped(o);
+  const services2 = o.services.map(svcView), stop = stopped(o), wait2 = stop ? null : held(o);
   const bad = o.services.find((s3) => s3.hint), step = bad ? await hintStep(api, bad.id, bad.hint, "cli") : null;
-  const lines = [`${o.slug}  ${project3.plan}  ${o.url}`, ...stop ? [stop.say] : [], ...o.services.map((s3) => `  ${s3.name.padEnd(16)} ${String(s3.last_deployment?.status ?? "never deployed").padEnd(12)} ${s3.urls[0] ?? ""}${s3.last_deployment?.failure ? `
+  const lines = [`${o.slug}  ${project3.plan}  ${o.url}`, ...stop ? [stop.say] : wait2 ? [wait2.say] : [], ...o.services.map((s3) => `  ${s3.name.padEnd(16)} ${String(s3.last_deployment?.status ?? "never deployed").padEnd(12)} ${s3.urls[0] ?? ""}${s3.last_deployment?.failure ? `
     ${s3.last_deployment.failure.code}: ${s3.last_deployment.failure.message ?? ""}` : ""}${s3.hint ? `
     ${s3.hint.message}${s3.id === bad?.id ? `
     ${step}` : ""}` : ""}${baj(s3)}${s3.security ? `
     ${s3.security.message} ${s3.security.url}` : ""}`)];
-  ctx.out.result({ project: { id: o.id, slug: o.slug, plan: project3.plan, status: o.status ?? project3.status, url: o.url }, ...stop ? { stopped: stop.reason, next_step: stop.say } : step ? { next_step: `${bad.name}: ${step}` } : {}, services: services2, environments: o.environments }, lines.join("\n"));
+  ctx.out.result({ project: { id: o.id, slug: o.slug, plan: project3.plan, status: o.status ?? project3.status, url: o.url }, ...stop ? { stopped: stop.reason, next_step: stop.say } : wait2 ? { in_review_since: wait2.since, next_step: wait2.say } : step ? { next_step: `${bad.name}: ${step}` } : {}, services: services2, environments: o.environments }, lines.join("\n"));
   return EXIT.ok;
 }
 var baj = (s3) => {
@@ -41740,7 +41816,7 @@ async function templates2(ctx, sub, args, flags) {
 }
 
 // src/main.ts
-var VERSION = true ? "0.4.5" : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+var VERSION = true ? "0.4.6" : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 function commandArgs(name, cmd, v2, given2, tail) {
   if (cmd.projectArg && given2.length === 1) {
     if (typeof v2.project === "string" && v2.project !== given2[0]) throw new UsageError(`two projects: ${given2[0]} and --project ${v2.project}`);
